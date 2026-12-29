@@ -11,7 +11,13 @@
 (function (raiz) {
     "use strict";
 
-    var VERSION = "26.11.06.003";
+    var VERSION = "26.12.22.005";
+
+    var GRUPOS = [
+        { clave: "cereal", nombre: "Cereales" }, { clave: "forraje", nombre: "Forrajes" }, { clave: "hortaliza", nombre: "Hortalizas" },
+        { clave: "leguminosa", nombre: "Leguminosas" }, { clave: "oleaginosa", nombre: "Oleaginosas" }, { clave: "industrial", nombre: "Industriales" },
+        { clave: "frutal", nombre: "Frutales" }, { clave: "berry", nombre: "Berries" }, { clave: "forestal", nombre: "Forestales" }
+    ];
 
     function ControladorFichasTecnicas($q, $timeout, $element, dtaRepo, dtaReglas, dtaUi) {
         var vm = this;
@@ -32,9 +38,13 @@
             vm.ficha = null;
             vm.aviso = null;
             vm.filtro = "";
+            vm.grupo = "";          // REQ-207: filtro por grupo (cereales, hortalizas, frutales...)
+            vm.grupos = [];
+            vm.pestana = "plan";
             return $q.when(dtaRepo.leerCultivos()).then(function (instantanea) {
                 var datos = instantanea && typeof instantanea.val === "function" ? instantanea.val() : instantanea;
                 vm.cultivos = reglas.cultivosVisibles(datos);
+                vm.grupos = GRUPOS.filter(function (g) { return vm.cultivos.some(function (c) { return c.grupo === g.clave; }); });
                 vm.estado = vm.cultivos.length ? "lista" : "vacia";
             }, function (error) {
                 // Las reglas desplegadas pueden denegar /cultivos: se dice, no se deja la lista muda.
@@ -69,9 +79,23 @@
                     + (cultivo.detail ? " (" + cultivo.detail + ")" : "") + " es un recurso de pago.";
                 return false;
             }
-            vm.ficha = reglas.prepararFicha(cultivo);
+            vm.ficha = reglas.prepararFichaCompleta ? reglas.prepararFichaCompleta(cultivo) : reglas.prepararFicha(cultivo);
+            vm.pestana = "plan";
             return true;
         };
+
+        /** REQ-207: filtro de la lista por nombre y grupo. */
+        vm.visible = function (cultivo) {
+            if (vm.grupo && cultivo.grupo !== vm.grupo) return false;
+            var f = String(vm.filtro || "").trim().toLowerCase();
+            return !f || String(cultivo.culture || "").toLowerCase().indexOf(f) >= 0 || String(cultivo.detail || "").toLowerCase().indexOf(f) >= 0;
+        };
+        vm.elegirGrupo = function (clave) { vm.grupo = vm.grupo === clave ? "" : clave; };
+        vm.nombreGrupo = function (clave) {
+            var g = GRUPOS.filter(function (x) { return x.clave === clave; })[0];
+            return g ? g.nombre : "";
+        };
+        vm.verPestana = function (p) { vm.pestana = p; };
 
         vm.volverALista = function () {
             vm.ficha = null;

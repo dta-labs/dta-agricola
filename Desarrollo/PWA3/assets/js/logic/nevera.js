@@ -32,6 +32,8 @@
     var TEMPERATURA_POR_DEFECTO = { min: 0, max: 3 };
     var CORRIENTE_ENCENDIDO = 0.2;   // A
     var SIN_DATO = { nivel: "sin-dato", texto: "Sin lectura", icono: "help_outline", tono: "inactivo" };
+    // REQ-186: el sensor informó un código de error (T -127, Hr -1, psi -1; registro versión 8, log.fallas)
+    var FALLA = { nivel: "falla", texto: "Falla del sensor", icono: "error_outline", tono: "alerta" };
 
     function numero(valor) {
         if (valor === null || valor === undefined || valor === "" || valor === "NaN" || valor === "NAN") return null;
@@ -165,7 +167,8 @@
      * @param datos    dataRaw de la nevera (arreglo)
      * @param indice   posicion del sensor (S0 = 0)
      * @param unidad   "C" (por defecto) o "F"
-     * @param opciones { tipoSistema } (REQ-148: "Invernadero" no aplica el rango 0-3 °C de las neveras)
+     * @param opciones { tipoSistema, fallas } (REQ-148: "Invernadero" no aplica el rango 0-3 °C de las neveras;
+     *                 REQ-186: fallas = log.fallas, códigos de error por sensor del registro versión 8)
      */
     function tarjeta(sensor, datos, indice, unidad, opciones) {
         var s = sensor || {};
@@ -173,6 +176,11 @@
         var base = (indice || 0) * VALORES_POR_SENSOR;
         var tipo = TIPOS[s.type] ? s.type : "SHT2";      // sin tipo: el sensor de temperatura y humedad de siempre
         var r = TIPOS[tipo](s, numero(d[base]), numero(d[base + 1]), unidad, opciones || {});
+        var fallas = opciones && opciones.fallas && opciones.fallas[String(indice || 0)];
+        if (Array.isArray(fallas) && fallas.length) {               // REQ-186: "Falla del sensor", no "Sin lectura"
+            r.estado = FALLA;
+            r.fallas = fallas.slice();
+        }
         r.tipo = tipo;
         r.nombre = s.alias || s.id || "Sensor";
         r.voltaje = numero(d[base + 2]);

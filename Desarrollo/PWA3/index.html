@@ -7,7 +7,7 @@
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <!-- REQ-022: CSP. AngularJS 1.6 usa new Function en $parse, de ahi unsafe-eval;
          hay un script inline (widget del tiempo) y 900+ style=, de ahi unsafe-inline. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://ajax.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://www.gstatic.com https://cdn.firebase.com https://apis.google.com https://accounts.google.com https://www.google.com https://www.googletagmanager.com https://*.firebaseio.com https://*.firebasedatabase.app; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://cdn.firebase.com; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https://cdn.jsdelivr.net https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://api.openweathermap.org https://archive-api.open-meteo.com https://api.open-meteo.com https://www.tomorrow.io https://weather.tomorrow.io https://sentinel.arcgis.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://www.youtube.com https://*.facebook.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://ajax.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://www.gstatic.com https://cdn.firebase.com https://apis.google.com https://accounts.google.com https://www.google.com https://www.googletagmanager.com https://*.firebaseio.com https://*.firebasedatabase.app; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://cdn.firebase.com; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https://cdn.jsdelivr.net https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://api.openweathermap.org https://archive-api.open-meteo.com https://api.open-meteo.com https://www.tomorrow.io https://weather.tomorrow.io https://sentinel.arcgis.com https://server.arcgisonline.com https://dtaamerica.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://www.youtube.com https://*.facebook.com; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="description"
         content='"DTA - Monitoring & Control\" es la aplicacón de DTA-Agricola para el monitoreo y control inteligente y en tiempo real de sistemas de riego y bombeo.'>
     <meta name="author" content="DTA-Agrícola (Sustentabilidad y Eficiencia Agrícola) https://dtaamerica.com/dta-agricola/">
@@ -263,6 +263,9 @@
                                             <span class="tarjeta-equipo-hora">{{ resumenDeEquipo(system).fecha.hora }}</span>
                                         </div>
                                     </a>
+                                    <!-- REQ-180: equipo eliminado (oculto para sus usuarios): solo lo ve el administrador -->
+                                    <span class="tarjeta-equipo-eliminado" ng-if="esEquipoEliminado(system)"
+                                        title="Eliminado: oculto para sus usuarios" aria-label="Equipo eliminado"></span>
                                 </div>
                             </div>
                         </div>
@@ -361,9 +364,7 @@
 
                                 <div class="col s6">
                                     <div class="card tarjeta-sensores" ng-click="newDevice.type='PC'; steep = steep + 1" style="box-shadow: 8px 8px 8px gray !important;">
-                                        <div class="card-image">
-                                            <img src="./assets/images/Pv66.png" style="height: 80px; width: 80px; margin: auto;" loading="lazy">
-                                        </div>
+                                        <div class="card-image nuevo-equipo-icono tarjeta-equipo-icono" aria-hidden="true"><div class="pivote tarjeta-pivote"><div class="esfera"><div class="brazo"></div></div></div></div>
                                         <div class="card-content">
                                             <p style="text-align: center; font-size: 1.2em;"><span class="show-in-mobil-only">Pivote</span><span class="show-in-pc-only">Pivote central</span></p>
                                         </div>
@@ -372,9 +373,7 @@
 
                                 <div class="col s6">
                                     <div class="card tarjeta-sensores" ng-click="newDevice.type='Estacionario'; steep = steep + 1" style="box-shadow: 8px 8px 8px gray !important;">
-                                        <div class="card-image">
-                                            <img src="./assets/images/AG7-Xtreme.png" style="height: 80px; width: 100px; margin: auto;" loading="lazy">
-                                        </div>
+                                        <div class="card-image nuevo-equipo-icono tarjeta-equipo-icono" aria-hidden="true"><img src="./assets/images/parcela.png" alt="" loading="lazy"></div>
                                         <div class="card-content">
                                             <p style="text-align: center; font-size: 1.2em;"><span class="show-in-mobil-only">Sectorial</span><span class="show-in-pc-only">Riego sectorial</span></p>
                                         </div>
@@ -383,9 +382,7 @@
 
                                 <div class="col s6">
                                     <div class="card tarjeta-sensores" ng-click="newDevice.type='Sensor'; steep = steep + 1" style="box-shadow: 8px 8px 8px gray !important;">
-                                        <div class="card-image">
-                                            <img src="./assets/images/Gateway.png" style="height: 80px; width: 80px; margin: auto;" loading="lazy">
-                                        </div>
+                                        <div class="card-image nuevo-equipo-icono tarjeta-equipo-icono" aria-hidden="true"><img src="assets/images/Red-Sensores.png" alt="" loading="lazy"></div>
                                         <div class="card-content">
                                             <p style="text-align: center; font-size: 1.2em;"><span class="show-in-mobil-only">Sensores</span><span class="show-in-pc-only">Red de sensores</span></p>
                                         </div>
@@ -394,9 +391,7 @@
                                 
                                 <div class="col s6">
                                     <div class="card tarjeta-sensores" ng-click="newDevice.type='Nevera'; newDevice.operationMode=5; steep = steep + 1" style="box-shadow: 8px 8px 8px gray !important;">
-                                        <div class="card-image">
-                                            <img src="./assets/images/sensores.png" style="height: 80px; width: 90px; margin: auto;" loading="lazy">
-                                        </div>
+                                        <div class="card-image nuevo-equipo-icono tarjeta-equipo-icono" aria-hidden="true"><img src="assets/images/nieve.png" alt="" loading="lazy"></div>
                                         <div class="card-content">
                                             <p style="text-align: center; font-size: 1.2em;"><span class="show-in-mobil-only">Nevera</span><span class="show-in-pc-only">Sistema de nevera</span></p>
                                         </div>
@@ -406,9 +401,7 @@
                                 <!-- REQ-143: invernadero (mismo panel y sensores que la nevera) -->
                                 <div class="col s6">
                                     <div class="card tarjeta-sensores" ng-click="newDevice.type='Invernadero'; newDevice.operationMode=5; steep = steep + 1" style="box-shadow: 8px 8px 8px gray !important;">
-                                        <div class="card-image">
-                                            <img src="./assets/images/sensores.png" style="height: 80px; width: 90px; margin: auto;" loading="lazy">
-                                        </div>
+                                        <div class="card-image nuevo-equipo-icono tarjeta-equipo-icono" aria-hidden="true"><i class="material-icons tarjeta-icono-material" aria-hidden="true">local_florist</i></div>
                                         <div class="card-content">
                                             <p style="text-align: center; font-size: 1.2em;"><span class="show-in-mobil-only">Invernadero</span><span class="show-in-pc-only">Sistema de invernadero</span></p>
                                         </div>
@@ -417,9 +410,7 @@
                                 
                                 <div class="col s6">
                                     <div class="card tarjeta-sensores" ng-click="newDevice.type='Pozo'; steep = steep + 1" style="box-shadow: 8px 8px 8px gray !important;">
-                                        <div class="card-image">
-                                            <img src="./assets/images/Eq1.png" style="height: 80px; width: 120px; margin: auto;" loading="lazy">
-                                        </div>
+                                        <div class="card-image nuevo-equipo-icono tarjeta-equipo-icono" aria-hidden="true"><img class="icono-bomba" src="assets/images/pozo.png" alt="" loading="lazy"></div>
                                         <div class="card-content">
                                             <p style="text-align: center; font-size: 1.2em;"><span class="show-in-mobil-only">Bombeo</span><span class="show-in-pc-only">Sistema de bombeo</span></p>
                                         </div>
@@ -640,7 +631,7 @@
                             </item>
                         </div>
                         <div class="col s12 m8">
-                            <table class="striped highlight" ng-init="edit = true">
+                            <table class="striped highlight"> <!-- REQ-179: ajustes.bloqueados (core.js) -->
                                 <tr style="display: none;">
                                     <td style="text-align: left;">Sistema</td>
                                     <td style="text-align: left;"><b><i>{{ actualSystem.type }}</b></i></td>
@@ -660,31 +651,41 @@
                                 <tr>
                                     <td style="text-align: left;">Nombre</td>
                                     <td style="text-align: left;">
-                                        <input type="text" ng-model="actualSystem.name" ng-readonly="edit">
+                                        <input type="text" ng-model="actualSystem.name" ng-readonly="ajustes.bloqueados">
                                     </td>
                                 </tr>
                                 <tr>
                                     <td style="text-align: left;">Latitud</td>
                                     <td style="text-align: left;"><input type="number"
-                                            ng-model="actualSystem.latitude" ng-readonly="edit">
+                                            ng-model="actualSystem.latitude" ng-readonly="ajustes.bloqueados">
                                     </td>
                                 </tr>
                                 <tr>
                                     <td style="text-align: left;">Longitud</td>
                                     <td style="text-align: left;"><input type="number"
-                                            ng-model="actualSystem.longitude" ng-readonly="edit">
+                                            ng-model="actualSystem.longitude" ng-readonly="ajustes.bloqueados">
                                     </td>
                                 </tr>
                                 <tr ng-show="actualSystem.type == 'PC' || actualSystem.type == 'PL'">
                                     <td style="text-align: left;">Radio</td>
                                     <td style="text-align: left;">
-                                        <input type="number" ng-model="actualSystem.length" ng-readonly="edit">
+                                        <input type="number" ng-model="actualSystem.length" ng-readonly="ajustes.bloqueados">
                                     </td>
                                 </tr>
                                 <tr ng-show="actualSystem.type != 'Sensor'">
-                                    <td style="text-align: left;">Caudal (m<sup>3</sup>/s)</td>
+                                    <td style="text-align: left;">Caudal</td>
                                     <td style="text-align: left;">
-                                        <input type="number" ng-model="actualSystem.caudal" id="editCaudal" ng-readonly="edit">
+                                        <!-- REQ-192: unidad explicita (antes decia m³/s pero se usaba como L/s) -->
+                                        <div class="caudal-con-unidad">
+                                            <input type="number" min="0" step="any" ng-model="actualSystem.caudal" id="editCaudal" ng-readonly="ajustes.bloqueados">
+                                            <select class="browser-default" id="editCaudalUnidad" ng-model="actualSystem.caudalUnidad" ng-disabled="ajustes.bloqueados" aria-label="Unidad del caudal">
+                                                <option value="">Unidad…</option>
+                                                <option value="L/s">L/s</option>
+                                                <option value="m³/h">m³/h</option>
+                                                <option value="m³/s">m³/s</option>
+                                            </select>
+                                        </div>
+                                        <small class="alerta-ayuda" ng-if="actualSystem.caudal > 0 && !actualSystem.caudalUnidad">Indica la unidad para que el consumo de agua sea exacto</small>
                                     </td>
                                 </tr>
                                 <tr ng-show="actualSystem.type == 'PC' || actualSystem.type == 'PL'">
@@ -692,7 +693,7 @@
                                     <td style="text-align: left;">
                                         <input type="number"
                                             ng-model="actualSystem.sensorPresion"
-                                            ng-readonly="edit">
+                                            ng-readonly="ajustes.bloqueados">
                                     </td>
                                 </tr>
                                 <tr ng-show="actualSystem.type == 'PC' || actualSystem.type == 'PL'">
@@ -700,13 +701,13 @@
                                     <td style="text-align: left;">
                                         <input type="number" 
                                             ng-model="actualSystem.maxVelocity"
-                                            ng-readonly="edit">
+                                            ng-readonly="ajustes.bloqueados">
                                     </td>
                                 </tr>
                                 <tr ng-show="actualSystem.type == 'Sensor'">
                                     <td style="text-align: left;">Temperatura</td>
                                     <td style="text-align: left;">
-                                        <select class="browser-default" style="font-size: 1em;" ng-value="actualSystem.tempUnit"
+                                        <select ng-disabled="ajustes.bloqueados" class="browser-default" style="font-size: 1em;" ng-value="actualSystem.tempUnit"
                                             ng-selected="actualSystem.tempUnit" ng-model="actualSystem.tempUnit">
                                             <option value="" disabled selected>Seleccione la unidad</option>
                                             <option ng-selected="actualSystem.tempUnit == 'C'" value="C"><b>C</b>elcius</option>
@@ -717,7 +718,7 @@
                                 <tr ng-show="actualSystem.type == 'Sensor'" ng-init="actualSystem.sensingMode = 1">
                                     <td style="text-align: left;">Muestreo</td>
                                     <td style="text-align: left;">
-                                        <select class="browser-default" style="font-size: 1em;" ng-value="actualSystem.sleepingTime"
+                                        <select ng-disabled="ajustes.bloqueados" class="browser-default" style="font-size: 1em;" ng-value="actualSystem.sleepingTime"
                                             ng-selected="actualSystem.sleepingTime" ng-model="actualSystem.sleepingTime">
                                             <option value="" disabled selected>Seleccione la frecuencia</option>
                                             <option ng-selected="actualSystem.sleepingTime == 10" value="10">10 min</option>
@@ -733,7 +734,7 @@
                                         <select class="browser-default" ng-value="actualSystem.zona" 
                                                 ng-model="actualSystem.zona" 
                                                 ng-selected="actualSystem.zona"
-                                                ng-readonly="edit">
+                                                ng-disabled="ajustes.bloqueados">
                                             <option ng-selected="actualSystem.zona == -11 ? true : false"
                                                 value="-11">UTC-11 Pacific</option>
                                             <option ng-selected="actualSystem.zona == -10 ? true : false"
@@ -818,7 +819,7 @@
                                         <select class="browser-default" ng-value="actualSystem.summerHour" 
                                                 ng-model="actualSystem.summerHour" 
                                                 ng-selected="actualSystem.summerHour"
-                                                ng-readonly="edit">
+                                                ng-disabled="ajustes.bloqueados">
                                             <option
                                                 ng-selected="actualSystem.summerHour == 0 ? true : false"
                                                 value="0">Normal</option>
@@ -828,29 +829,33 @@
                                         </select>
                                     </td>
                                 </tr>
-                                <!-- REQ-121: estacion meteorologica local (settings.station = { region, id }), la usa el servidor (WS v7) -->
+                                <!-- REQ-121/188: fuente meteorologica del sistema (settings.weatherSource) y estacion cercana (settings.station); la usa el servidor -->
                                 <tr ng-show="actualSystem.type == 'Sensor'">
-                                    <td style="text-align: left;">Estación meteorológica</td>
+                                    <td style="text-align: left;">Datos meteorológicos</td>
                                     <td style="text-align: left;" id="ajusteEstacion">
-                                        <select class="browser-default" style="font-size: 1em;"
-                                            ng-model="actualSystem.station.region"
-                                            ng-change="actualSystem.station.id = ''"
-                                            ng-disabled="edit">
-                                            <option value="">Región: sin estación</option>
-                                            <option ng-repeat="r in regionesEstacion()" value="{{ r }}">{{ r }}</option>
+                                        <select class="browser-default" style="font-size: 1em;" id="ajusteFuenteMeteo"
+                                            ng-model="actualSystem.weatherSource"
+                                            ng-change="actualSystem.weatherSource == 'station' && actualizarEstacionesCercanas()"
+                                            ng-disabled="ajustes.bloqueados">
+                                            <option value="station">Estación meteorológica cercana</option>
+                                            <option value="openmeteo">Open-Meteo (modelo meteorológico)</option>
+                                            <option value="none">No asociar</option>
                                         </select>
-                                        <select class="browser-default" style="font-size: 1em; margin-top: 6px;"
-                                            ng-model="actualSystem.station.id"
-                                            ng-show="actualSystem.station.region"
-                                            ng-disabled="edit">
+                                        <select class="browser-default" style="font-size: 1em; margin-top: 6px;" id="ajusteEstacionCercana"
+                                            ng-model="actualSystem.stationKey"
+                                            ng-show="actualSystem.weatherSource == 'station'"
+                                            ng-disabled="ajustes.bloqueados">
                                             <option value="">Seleccione la estación</option>
-                                            <option ng-repeat="e in estacionesDeRegion(actualSystem.station.region)" value="{{ e.id }}">{{ e.name }}</option>
+                                            <option ng-repeat="e in estacionesCercanas track by e.clave" value="{{ e.clave }}">{{ e.texto }}</option>
                                         </select>
-                                        <small>Estación local más cercana: sus datos de HR y temperatura completan las lecturas que falten.</small>
+                                        <small ng-show="actualSystem.weatherSource == 'station'">Estaciones a menos de 150 km del sistema, de la más cercana a la más lejana (UNIFRUT, JCAS, CONAGUA, NOAA, Meteostat…). Sus datos de HR y temperatura completan las lecturas que falten.</small>
+                                        <small ng-show="actualSystem.weatherSource == 'station' && !estacionesCercanas.length">Sin estaciones cercanas: revisa la ubicación del sistema.</small>
+                                        <small ng-show="actualSystem.weatherSource == 'openmeteo'">Las lecturas que falten se completan con el modelo meteorológico Open-Meteo en la ubicación del sistema.</small>
+                                        <small ng-show="actualSystem.weatherSource == 'none'">No se usan datos meteorológicos externos: solo las lecturas de los sensores.</small>
                                     </td>
                                 </tr>
                                 <!-- REQ-097: portal WiFi del Gateway Universal (punto de acceso del ESP8266) -->
-                                <tr ng-show="(actualSystem.type == 'Sensor' || esTipoNevera(actualSystem.type)) && (isSystemOfRole('propietario') || isSystemOfRole('desarrollador') || isSystemOfRole('administrador'))">
+                                <tr ng-show="(actualSystem.type == 'Sensor' || esTipoNevera(actualSystem.type)) && puede('gestionar')">
                                     <td style="text-align: left;">WiFi del gateway</td>
                                     <td style="text-align: left;" id="ajusteWifiGateway">
                                         <small>Junto al gateway, conecta el celular a la red <b>DTA-Gateway-…</b>
@@ -864,14 +869,27 @@
                             <br>
                         </div>
                         <div class="right-align"
-                            ng-show="isSystemOfRole('propietario') || isSystemOfRole('desarrollador') || isSystemOfRole('administrador')">
-                            <div class="btn waves-effect waves-light grey modal-close">
+                            ng-show="puede('gestionar')">
+                            <div class="btn waves-effect waves-light grey modal-close" ng-click="bloquearAjustes()" role="button" aria-label="Cancelar">
                                 &nbsp;&nbsp;
                                 <i class="material-icons">reply</i>
                                 &nbsp;&nbsp;
                             </div>
 
-                            <i class="fa fa-pencil btn blue" aria-hidden="true" ng-click="edit = !edit"></i>
+                            <!-- REQ-179: eliminar = ocultar el equipo (settings.active = false); no se borran sus datos -->
+                            <div class="btn waves-effect waves-light red lighten-1" id="btnEliminarEquipo" ng-click="ocultarEquipo()"
+                                ng-show="puede('eliminar') && !esEquipoEliminado(actualSystem)"
+                                role="button" aria-label="Eliminar equipo" title="Eliminar equipo">
+                                <i class="material-icons">delete</i>
+                            </div>
+                            <!-- REQ-180: el administrador ve los equipos eliminados y los puede restaurar -->
+                            <div class="btn waves-effect waves-light orange" id="btnRestaurarEquipo" ng-click="restaurarEquipo()"
+                                ng-show="esEquipoEliminado(actualSystem)" role="button" aria-label="Restaurar equipo" title="Restaurar equipo">
+                                <i class="material-icons">restore_from_trash</i>
+                            </div>
+
+                            <i class="fa fa-pencil btn blue" ng-class="{ 'lighten-3': !ajustes.bloqueados }" role="button" aria-label="Editar"
+                                title="Editar" ng-click="alternarEdicionDeAjustes()"></i>
 
                             <a href=""
                                 class="modal-close waves-effect teal waves-green btn"
@@ -1252,16 +1270,16 @@
                                                     </div>
                         
                                                     <!-- <div class="col s6 sercices-options waves-effect white-text teal lighten-3 center-align" 
-                                                    style="padding: 10px 0; background: #80cbc4f0 !important;" ng-show="isSystemOfRole('propietario') || isSystemOfRole('trabajador') || isSystemOfRole('administrador')"> 
+                                                    style="padding: 10px 0; background: #80cbc4f0 !important;" ng-show="puede('operar')"> 
                                                     <div class="col s6" style="padding: 10px 0; background: #80cbc4f0 !important;" 
-                                                    ng-show="isSystemOfRole('propietario') || isSystemOfRole('trabajador') || isSystemOfRole('administrador')">
+                                                    ng-show="puede('operar')">
                                                         <a class="modal-trigger" href="#modalBuscarSensor" style="color: white !important;" ng-click="starSearchSensor()">
                                                             <i class="material-icons" style="font-size: 1.5em;">search</i><br>
                                                             <span style="font-size: 1em;">Buscar </span><span class="hide-on-small-only" style="font-size: 1em;">sensor</span>
                                                         </a>
                                                     </div>
                                                     <div class="col s6" style="padding: 10px 0; background: #80cbc4f0 !important;" 
-                                                    ng-show="isSystemOfRole('propietario') || isSystemOfRole('trabajador') || isSystemOfRole('administrador')">
+                                                    ng-show="puede('operar')">
                                                         <a class="modal-trigger" href="#modalNuevoSensor" style="color: white !important;" ng-click="createNewSensor()">
                                                             <i class="material-icons" style="font-size: 1.5em;">add</i><br>
                                                             <span style="font-size: 1em;">Agregar </span><span class="hide-on-small-only" style="font-size: 1em;">sensor</span>
@@ -1446,7 +1464,7 @@
                                     &nbsp;&nbsp;
                                 </div>
                                 <div class="btn waves-effect waves-light teal lighten-3" 
-                                    ng-click="updateSensingScheme()" ng-show="isSystemOfRole('propietario') || isSystemOfRole('administrador')">
+                                    ng-click="updateSensingScheme()" ng-show="puede('gestionar')">
                                     &nbsp; <i class="material-icons">check</i> &nbsp;
                                 </div>
                             </div>
@@ -1604,7 +1622,7 @@
                             <!-- REQ-086: el encabezado sigue a la grafica mostrada (humedad del suelo o temperatura, REQ-085) -->
                             <div class="col s12" ng-if="chartType != 'temperature'" style="padding: 10px; color: blue; border-bottom: 3px solid blue;">
                                 <img src="./assets/images/Hr.png" alt="Humedad del suelo" style="width: 20px;" loading="lazy"><br>
-                                {{ coldRoomChartSensor.type == 'WM' ? 'Agua disponible' : 'Humedad del suelo' }} · Ciclo completo
+                                {{ (coldRoomChartSensor.type == 'WM' || coldRoomChartSensor.type == 'WM3') ? 'Agua disponible' : 'Humedad del suelo' }} · Ciclo completo
                             </div>
                             <div class="col s12" ng-if="chartType == 'temperature'" style="padding: 10px; color: red; border-bottom: 3px solid red;">
                                 <img src="./assets/images/termometro.png" alt="Temperatura" style="width: 20px;" loading="lazy"><br>
@@ -1803,14 +1821,14 @@
                                                     <div class="row" style="display: inline-flex; justify-content: center; width: auto;">
                                                         <!-- REQ-127: el ng-click estaba partido ("setChart" quedaba fuera): al tocar "Agua disponible" o
                                                              "Humedad suelo" no se redibujaba la grafica. Tambien para los sensores Ms. -->
-                                                        <div class="col" ng-click="setChartType('moisture'); setChart(idx, 'myChartH' + idx);" ng-show="sensor.type == 'SHT4' || sensor.type == 'WM' || sensor.type == 'Ms'"
+                                                        <div class="col" ng-click="setChartType('moisture'); setChart(idx, 'myChartH' + idx);" ng-show="sensor.type == 'SHT4' || (sensor.type == 'WM' || sensor.type == 'WM3') || sensor.type == 'Ms'"
                                                             style="margin-right: 5px; text-align: center; padding: 10px; cursor: pointer; color: {{ chartType == 'moisture' ? 'blue' : 'gray' }}; border-bottom: 3px solid {{ chartType == 'moisture' ? 'blue' : 'gray' }};">
                                                             <div style="margin-bottom: 5px;">
                                                                 <img src="./assets/images/Hr.png" alt="Ms" style="width: 20px;" loading="lazy">
                                                             </div>
                                                             <div style="font-size: 0.8em; line-height: 1.2;">
                                                                 <span ng-show="sensor.type == 'SHT4' || sensor.type == 'SHT' || sensor.type == 'Ms'">Humedad<br>Suelo</span>
-                                                                <span ng-show="sensor.type == 'WM'">Agua<br>Disponible</span>
+                                                                <span ng-show="(sensor.type == 'WM' || sensor.type == 'WM3')">Agua<br>Disponible</span>
                                                             </div>
                                                         </div>
                                                         <div class="col" ng-click="setChartType('humidity'); setChart(idx, 'myChartH' + idx);" style="margin-right: 5px; text-align: center; padding: 10px; cursor: pointer; color: {{ chartType == 'humidity' ? 'green' : 'gray' }}; border-bottom: 3px solid {{ chartType == 'humidity' ? 'green' : 'gray' }};">
@@ -1851,13 +1869,13 @@
                                             </div>
                                             <!-- REQ-131: la tabla se desplaza dentro de su caja (antes movia toda la ventana) -->
                                             <div class="tabla-desplazable">
-                                            <table ng-if="sensor.type == 'Ms' || sensor.type == 'SHT4' || sensor.type == 'WM'">
+                                            <table ng-if="sensor.type == 'Ms' || sensor.type == 'SHT4' || (sensor.type == 'WM' || sensor.type == 'WM3')">
                                                 <thead>
                                                     <tr>
                                                         <th class="historial-fecha"><i class="fa fa-calendar" aria-hidden="true" style="font-size: 1.2em;"></i><br> Fecha</th>
                                                         <!-- REQ-130: clima del dia, junto a la fecha (Semana, Mes y Ciclo) -->
                                                         <th ng-if="selectedTimeOption != 'DIA'"><i class="material-icons" aria-hidden="true" style="font-size: 1.3em;">wb_sunny</i><br> Clima</th>
-                                                        <th><img src="./assets/images/Hr.png" alt="Ms" style="width: 20px;" loading="lazy"><br> {{ sensor.type == 'WM' ? 'Tensión' : 'H.Suelo' }}</th>
+                                                        <th><img src="./assets/images/Hr.png" alt="Ms" style="width: 20px;" loading="lazy"><br> {{ (sensor.type == 'WM' || sensor.type == 'WM3') ? 'Tensión' : 'H.Suelo' }}</th>
                                                         <th><img src="./assets/images/agua.png" alt="Hr" style="width: 20px;" loading="lazy"><br> H.Relativa</th>
                                                         <th><img src="./assets/images/termometro.png" alt="Temp" style="width: 20px;" loading="lazy"><br> Temp.</th>
                                                         <th><img src="./assets/images/ETo.png" alt="Temp" style="width: 20px;" loading="lazy"><br> ETo</th>
@@ -1874,8 +1892,8 @@
                                                         <td class="historial-fecha" ng-show="selectedTimeOption == 'DIA'">{{ horaDeRegistro(reg.date) }}</td>
 
                                                         <!-- REQ-126: colores por capacidad de campo (%), por tension (cb) y por umbrales de temperatura -->
-                                                        <td style="color: {{ colorHistorial(sensor, 'humedad', data[idx * 8]) }};" ng-show="sensor.type != 'WM'"><b>{{ data[(idx * 8)] != "NaN" ? (data[(idx * 8)] | number : 0) : '--' }}%</b></td>
-                                                        <td style="color: {{ colorHistorial(sensor, 'humedad', data[idx * 8]) }};" ng-show="sensor.type == 'WM'"><b>{{ data[(idx * 8)] != "NaN" ? (data[(idx * 8)] != 240 ? (data[(idx * 8)] != 0 ? (data[(idx * 8)] | number : 0) + 'cb' : 'No listo') : 'Error') : '--' }}</b></td>
+                                                        <td style="color: {{ colorHistorial(sensor, 'humedad', data[idx * 8]) }};" ng-show="(sensor.type != 'WM' && sensor.type != 'WM3')"><b>{{ data[(idx * 8)] != "NaN" ? (data[(idx * 8)] | number : 0) : '--' }}%</b></td>
+                                                        <td style="color: {{ colorHistorial(sensor, 'humedad', data[idx * 8]) }};" ng-show="(sensor.type == 'WM' || sensor.type == 'WM3')"><b>{{ data[(idx * 8)] != "NaN" ? (data[(idx * 8)] != 240 ? (data[(idx * 8)] != 0 ? (data[(idx * 8)] | number : 0) + 'cb' : 'No listo') : 'Error') : '--' }}</b></td>
                                                         <!-- <td style="color: {{ data[idx * 8] < 1 ? 'red' : 'green' }};" ng-show="sensor.type != 'Psi'"><b>{{ data[(idx * 8)] != "NaN" ? (data[(idx * 8)] | number : 0) + 'psi' : 'Apagado' }}</b></td> -->
                                                         
                                                         <td style="color: {{ colorHistorial(sensor, 'hr', data[idx * 8 + 1]) }};"><b>{{ data[(idx * 8) + 1] != "NaN" && data[(idx * 8) + 1] != "-1" ? (data[(idx * 8) + 1] | number : 0) : (meteo[actualSystem.key].main.humidity) }}%</b></td>
@@ -1897,7 +1915,7 @@
                                                         <th class="historial-fecha"><i class="fa fa-calendar" aria-hidden="true" style="font-size: 1.2em;"></i><br> Fecha</th>
                                                         <!-- REQ-130: clima del dia, junto a la fecha (Semana, Mes y Ciclo) -->
                                                         <th ng-if="selectedTimeOption != 'DIA'"><i class="material-icons" aria-hidden="true" style="font-size: 1.3em;">wb_sunny</i><br> Clima</th>
-                                                        <th><img src="./assets/images/pozo.png" alt="Ms" style="width: 20px;" loading="lazy"><br> {{ sensor.type == 'WM' ? 'Tensión' : 'H.Suelo' }}</th>
+                                                        <th><img src="./assets/images/pozo.png" alt="Ms" style="width: 20px;" loading="lazy"><br> {{ (sensor.type == 'WM' || sensor.type == 'WM3') ? 'Tensión' : 'H.Suelo' }}</th>
                                                         <th ng-if="selectedTimeOption == 'DIA'"><i class="material-icons">battery_charging_full</i><br>Bat.</th>
                                                         <th ng-if="selectedTimeOption != 'DIA'"><i class="material-icons">access_time</i><br>T.Encendido</th>
                                                     </tr>
@@ -1946,24 +1964,25 @@
                             <img class="show-in-pc-only" src="assets/images/shared.png" alt="imgPlanta" style="width: 180px; margin: 20px 0 0 20px;" loading="lazy">
                         </div>
                         <div class="col s12 m8">
-                            <div ng-repeat="reg in users[actualSystem.key]"
+                            <!-- REQ-180: sin administradores ni desarrolladores (ocultos) -->
+                            <div ng-repeat="reg in usuariosVisibles(actualSystem.key)"
                                 ng-show="reg.alias != authUser.displayName">
                                 <div class="sercices-options gray-text white">
                                     <div class="row" style="margin-bottom: 0;">
                                         <div class="col s1">
                                             <i class="fa fa-user" aria-hidden="true" style="margin-top: 5px;"></i>
                                         </div>
-                                        <div class="col s10">{{ reg.alias }} <br> [{{ reg.role }}]</div>
+                                        <div class="col s10">{{ reg.alias }} <br> [{{ nombreRol(reg.role) }}]</div>
                                         <div class="col s1 right-align">
                                             <i class="fa fa-trash-o" aria-hidden="true"
                                                 ng-click="deleteUser(actualSystem.key, reg.alias)"
-                                                ng-show="isSystemOfRole('propietario') || isSystemOfRole('administrador')"></i>
+                                                ng-show="puede('gestionar')"></i>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                             <div
-                                ng-show="isSystemOfRole('propietario') || isSystemOfRole('administrador')">
+                                ng-show="puede('gestionar')">
                                 <div class="sercices-options gray-text teal text-centered modal-trigger lighten-3" href="#modalAddUser" style="padding: 25px;">
                                     <i class="fa fa-plus" aria-hidden="true"
                                         style="margin-top: 5px;"></i>
@@ -2015,6 +2034,7 @@
                                             <option value="propietario">Propietario</option>
                                             <option value="trabajador">Trabajador</option>
                                             <option value="observador">Observador</option>
+                                            <option value="tecnico">Técnico (solo consulta)</option>
                                         </select>
                                     </div>
                                 </div>
@@ -2079,8 +2099,8 @@
                                             <label>Cultivo actual</label>
                                         </div>
                                         <div class="input-field col s12 m6">
-                                            <input type="number" id="editPlotCaudal" min="0" max="100" value="0">
-                                            <label>Caudal (m<sup>3</sup>/s)</label>
+                                            <input type="number" id="editPlotCaudal" min="0" step="any" value="0">
+                                            <label>Caudal ({{ actualSystem.caudalUnidad || 'L/s' }})</label>
                                         </div>
                                         <div class="input-field col s12 m6" ng-init="actualEqValve = actualSystem.plots[editedPlan].valve">
                                             <select id="editType" class="browser-default">
@@ -2604,6 +2624,17 @@
                                         </div>
                                     </div>
     
+                                    <div class="col s6">   <!-- REQ-173: tensiómetro de 3 mediciones -->
+                                        <div class="card tarjeta-sensores" ng-click="newSensor.type='WM3'; steepSensor = steepSensor + 1" style="box-shadow: 8px 8px 8px gray !important;">
+                                            <div class="card-image">
+                                                <img src="./assets/images/sWM.jpg" style="height: 80px; width: 80px; margin: auto;" loading="lazy">
+                                            </div>
+                                            <div class="card-content">
+                                                <p style="text-align: center; font-size: 1.2em;">Tensión x3</p>
+                                            </div>
+                                        </div>
+                                    </div>
+    
                                     <div class="col s6">
                                         <div class="card tarjeta-sensores" ng-click="newSensor.type='SHT4'; steepSensor = steepSensor + 1" style="box-shadow: 8px 8px 8px gray !important;">
                                             <div class="card-image">
@@ -2686,12 +2717,13 @@
 
                                 <div class="input-field col s12 m6" style="display: none;">   <!-- Tipo de sensor -->
                                     <select id="editSensorType1" class="browser-default" ng-model="newSensor.type">
-                                        <option value="NPKML" selected="{{ newSensor.type == 'NPKML' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Perfil</b> del suelo</option>
-                                        <option value="NPK" selected="{{ newSensor.type == 'NPK' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Nutrientes</b></option>
-                                        <option value="WM" selected="{{ newSensor.type == 'WM' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Tensiómetro</b></option>
+                                        <option value="NPKML" selected="{{ newSensor.type == 'NPKML' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Perfil</b> del suelo (NS5)</option>
+                                        <option value="NPK" selected="{{ newSensor.type == 'NPK' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Nutrientes</b> (NS)</option>
+                                        <option value="WM" selected="{{ newSensor.type == 'WM' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Tensiómetro</b> (WM)</option>
+                                        <option value="WM3" selected="{{ newSensor.type == 'WM3' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Tensiómetro</b> 3 mediciones (WM3)</option>
                                         <option value="SHT4" selected="{{ newSensor.type == 'SHT4' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Humedad</b> del suelo</option>                                
                                         <option value="Tr" selected="{{ newSensor.type == 'Tr' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'">Sensor de <b>temperatura</b></option>
-                                        <option value="Psi" selected="{{ newSensor.type == 'Psi' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'">Sensor de <b>presión</b></option>
+                                        <option value="Psi" selected="{{ newSensor.type == 'Psi' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'">Sensor de <b>presión</b> (PT)</option>
                                         <option value="Fl" selected="{{ newSensor.type == 'Fl' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'">Sensor de <b>caudal</b></option>
                                         <option value="SHT2" selected="{{ newSensor.type == 'SHT2' ? 'selected' : '' }}" ng-show="esTipoNevera(actualSystem.type)">Sensor de <b>Temp y Hr</b></option>
                                         <option value="Irms" selected="{{ newSensor.type == 'Irms' ? 'selected' : '' }}" ng-show="esTipoNevera(actualSystem.type)">Sensor de <b>corriente</b></option>
@@ -2769,7 +2801,7 @@
                                 </div>
                                 <!-- Cultivo -->
                                 <!-- REQ-052: cultivo y fase fenologica, juntos y arriba -->
-                                <div class="col s12" ng-show="newSensor.type == 'NPKML' || newSensor.type == 'NPK' || newSensor.type == 'SHT4' || newSensor.type == 'WM' || newSensor.type == 'Ms'">
+                                <div class="col s12" ng-show="newSensor.type == 'NPKML' || newSensor.type == 'NPK' || newSensor.type == 'SHT4' || (newSensor.type == 'WM' || newSensor.type == 'WM3') || newSensor.type == 'Ms'">
                                     <div class="bs ventana-bloque">
                                         <div class="ventana-bloque-titulo"><i class="material-icons" aria-hidden="true">eco</i> Cultivo que mide el sensor</div>
                                         <div class="row g-3">
@@ -2797,13 +2829,13 @@
                                     style="background: whitesmoke; box-shadow: 0 0 3px lightgrey; margin-bottom: 20px; 
                                         border: 1px solid lightgrey; border-radius: 5px;">
                                     <div> <!-- Alertas de enfermedades -->
-                                        <label><b>Alertas {{ newSensor.type == 'NPKML' || newSensor.type == 'NPK' || newSensor.type == 'SHT4' || newSensor.type == 'WM' || newSensor.type == 'Ms' ? newSensor['culture'] : '' }}</b></label>
+                                        <label><b>Alertas {{ newSensor.type == 'NPKML' || newSensor.type == 'NPK' || newSensor.type == 'SHT4' || (newSensor.type == 'WM' || newSensor.type == 'WM3') || newSensor.type == 'Ms' ? newSensor['culture'] : '' }}</b></label>
                                         <div id="newSensorAlerts" class="row">
                                             <div class="input-field col s12 left-align">
                                                 <div ng-repeat="actualCulture in listOfCultures" ng-init="isShowDiseaseDetails = false" 
-                                                ng-show="newSensor.type == 'NPKML' || newSensor.type == 'NPK' || newSensor.type == 'SHT4' || newSensor.type == 'WM' || newSensor.type == 'Ms'">
+                                                ng-show="newSensor.type == 'NPKML' || newSensor.type == 'NPK' || newSensor.type == 'SHT4' || (newSensor.type == 'WM' || newSensor.type == 'WM3') || newSensor.type == 'Ms'">
                                                     <p ng-repeat="disease in actualCulture.diseases" ng-show="actualCulture.culture == newSensor.culture">
-                                                        <label class="left-align">
+                                                        <label class="left-align" title="{{ disease.sintomas || disease.name }}">
                                                             <input id="disease_{{ disease.name }}" type="checkbox" ng-model="newSensor.alerts[disease.name]" />
                                                             <span class="chip">
                                                                 <img ng-src="assets/images/diseases/{{ disease.photo || 'bug-vector-icon.jpg' }}" 
@@ -2865,7 +2897,7 @@
                                                 </div>
                                                 <div ng-show="newSensor.type == 'NPKML' || 
                                                               newSensor.type == 'NPK' || 
-                                                              newSensor.type == 'WM' || 
+                                                              (newSensor.type == 'WM' || newSensor.type == 'WM3') || 
                                                               newSensor.type == 'SHT4' || 
                                                               newSensor.type == 'Ms' ||
                                                               newSensor.type == 'Tr' || 
@@ -2878,27 +2910,27 @@
                                                         </label>
                                                         <div class="alerta-umbrales">
                                                             <div class="alerta-umbral">
-                                                                <label for="newSensorHMinValue" class="alerta-etiqueta">{{ newSensor.type == 'WM' ? 'No regar' : newSensor.type == 'SHT2' ? 'Humedad baja' : 'Regar' }}</label>
+                                                                <label for="newSensorHMinValue" class="alerta-etiqueta">{{ (newSensor.type == 'WM' || newSensor.type == 'WM3') ? 'No regar' : newSensor.type == 'SHT2' ? 'Humedad baja' : 'Regar' }}</label>
                                                                 <div class="alerta-campo">
-                                                                    <input id="newSensorHMinValue" type="number" min="0" max="{{ newSensor.type == 'WM' ? 239 : 100 }}" step="1" ng-model="newSensor.h.minValue">
-                                                                    <span>{{ newSensor.type == 'WM' ? 'cb' : '%' }}</span>
+                                                                    <input id="newSensorHMinValue" type="number" min="0" max="{{ (newSensor.type == 'WM' || newSensor.type == 'WM3') ? 239 : 100 }}" step="1" ng-model="newSensor.h.minValue">
+                                                                    <span>{{ (newSensor.type == 'WM' || newSensor.type == 'WM3') ? 'cb' : '%' }}</span>
                                                                 </div>
-                                                                <small class="alerta-ayuda">{{ newSensor.type == 'WM' ? 'Por debajo: suelo saturado' : newSensor.type == 'SHT2' ? 'Por debajo: ambiente seco' : 'Por debajo: suelo seco' }}</small>
+                                                                <small class="alerta-ayuda">{{ (newSensor.type == 'WM' || newSensor.type == 'WM3') ? 'Por debajo: suelo saturado' : newSensor.type == 'SHT2' ? 'Por debajo: ambiente seco' : 'Por debajo: suelo seco' }}</small>
                                                             </div>
                                                             <div class="alerta-umbral">
-                                                                <label for="newSensorHMaxValue" class="alerta-etiqueta">{{ newSensor.type == 'WM' ? 'Regar' : newSensor.type == 'SHT2' ? 'Humedad alta' : 'No regar' }}</label>
+                                                                <label for="newSensorHMaxValue" class="alerta-etiqueta">{{ (newSensor.type == 'WM' || newSensor.type == 'WM3') ? 'Regar' : newSensor.type == 'SHT2' ? 'Humedad alta' : 'No regar' }}</label>
                                                                 <div class="alerta-campo">
-                                                                    <input id="newSensorHMaxValue" type="number" min="0" max="{{ newSensor.type == 'WM' ? 239 : 100 }}" step="1" ng-model="newSensor.h.maxValue">
-                                                                    <span>{{ newSensor.type == 'WM' ? 'cb' : '%' }}</span>
+                                                                    <input id="newSensorHMaxValue" type="number" min="0" max="{{ (newSensor.type == 'WM' || newSensor.type == 'WM3') ? 239 : 100 }}" step="1" ng-model="newSensor.h.maxValue">
+                                                                    <span>{{ (newSensor.type == 'WM' || newSensor.type == 'WM3') ? 'cb' : '%' }}</span>
                                                                 </div>
-                                                                <small class="alerta-ayuda">{{ newSensor.type == 'WM' ? 'Por encima: suelo seco' : newSensor.type == 'SHT2' ? 'Por encima: exceso de humedad' : 'Por encima: suelo saturado' }}</small>
+                                                                <small class="alerta-ayuda">{{ (newSensor.type == 'WM' || newSensor.type == 'WM3') ? 'Por encima: suelo seco' : newSensor.type == 'SHT2' ? 'Por encima: exceso de humedad' : 'Por encima: suelo saturado' }}</small>
                                                             </div>
                                                         </div>
                                                     </div>
                                                 </div>
                                                 <div ng-show="newSensor.type == 'NPKML' || 
                                                               newSensor.type == 'NPK' || 
-                                                              newSensor.type == 'WM' || 
+                                                              (newSensor.type == 'WM' || newSensor.type == 'WM3') || 
                                                               newSensor.type == 'SHT4' || 
                                                               newSensor.type == 'Ms' ||
                                                               newSensor.type == 'Tr' || 
@@ -2931,7 +2963,7 @@
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div ng-show="newSensor.type == 'SHT4' || newSensor.type == 'WM' || newSensor.type == 'Ms'"> <!-- REQ-145: humedad relativa (ambiente) de los sensores de suelo -->
+                                                <div ng-show="newSensor.type == 'SHT4' || (newSensor.type == 'WM' || newSensor.type == 'WM3') || newSensor.type == 'Ms'"> <!-- REQ-145: humedad relativa (ambiente) de los sensores de suelo -->
                                                     <div class="alerta-bloque">
                                                         <label class="left-align alerta-cabecera">
                                                             <input id="newSensorHrNotify" type="checkbox" ng-model="newSensor.hr.notify" />
@@ -3092,12 +3124,13 @@
                             <br>
                             <div class="input-field col s12">
                                 <select id="editSensorType" class="browser-default" ng-model="actualSensor.type">
-                                    <option value="NPKML" selected="{{ actualSensor.type == 'NPKML' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Perfil</b> del suelo</option>
-                                    <option value="NPK" selected="{{ actualSensor.type == 'NPK' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Nutrientes</b></option>
-                                    <option value="WM" selected="{{ actualSensor.type == 'WM' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Tensiómetro</b></option>
+                                    <option value="NPKML" selected="{{ actualSensor.type == 'NPKML' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Perfil</b> del suelo (NS5)</option>
+                                    <option value="NPK" selected="{{ actualSensor.type == 'NPK' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Nutrientes</b> (NS)</option>
+                                    <option value="WM" selected="{{ actualSensor.type == 'WM' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Tensiómetro</b> (WM)</option>
+                                    <option value="WM3" selected="{{ actualSensor.type == 'WM3' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Tensiómetro</b> 3 mediciones (WM3)</option>
                                     <option value="SHT4" selected="{{ actualSensor.type == 'SHT4' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'"><b>Humedad</b> del suelo</option>                                
                                     <option value="Tr" selected="{{ actualSensor.type == 'Tr' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'">Sensor de <b>temperatura</b></option>
-                                    <option value="Psi" selected="{{ actualSensor.type == 'Psi' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'">Sensor de <b>presión</b></option>
+                                    <option value="Psi" selected="{{ actualSensor.type == 'Psi' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'">Sensor de <b>presión</b> (PT)</option>
                                     <option value="Fl" selected="{{ actualSensor.type == 'Fl' ? 'selected' : '' }}" ng-show="actualSystem.type == 'Sensor'">Sensor de <b>caudal</b></option>
                                     <option value="SHT2" selected="{{ actualSensor.type == 'SHT2' ? 'selected' : '' }}" ng-show="esTipoNevera(actualSystem.type)">Sensor de <b>Temp y Hr</b></option>
                                     <option value="Irms" selected="{{ actualSensor.type == 'Irms' ? 'selected' : '' }}" ng-show="esTipoNevera(actualSystem.type)">Sensor de <b>corriente</b></option>
@@ -3133,7 +3166,7 @@
                                 </div>
                             </div>
                             <!-- REQ-052: cultivo y fase fenologica (selector) -->
-                            <div class="col s12" ng-show="actualSensor.type == 'SHT4' || actualSensor.type == 'WM' || actualSensor.type == 'Ms' || actualSensor.type == 'NPKML' || actualSensor.type == 'NPK'">
+                            <div class="col s12" ng-show="actualSensor.type == 'SHT4' || (actualSensor.type == 'WM' || actualSensor.type == 'WM3') || actualSensor.type == 'Ms' || actualSensor.type == 'NPKML' || actualSensor.type == 'NPK'">
                                 <div class="bs ventana-bloque text-start">
                                     <div class="ventana-bloque-titulo"><i class="material-icons" aria-hidden="true">eco</i> Cultivo que mide el sensor</div>
                                     <div class="row g-3">
@@ -3197,10 +3230,10 @@
                                 style="background: whitesmoke; box-shadow: 0 0 3px lightgrey; margin-bottom: 20px; 
                                     border: 1px solid lightgrey; border-radius: 5px;">
                                 <div> <!-- Alertas de enfermedades -->
-                                    <label><b>Alertas {{ actualSensor.type == 'SHT4' || actualSensor.type == 'WM' || actualSensor.type == 'Ms' ? actualSensor['culture'] : '' }}</b></label>
+                                    <label><b>Alertas {{ actualSensor.type == 'SHT4' || (actualSensor.type == 'WM' || actualSensor.type == 'WM3') || actualSensor.type == 'Ms' ? actualSensor['culture'] : '' }}</b></label>
                                     <div id="actualSensorAlerts" class="row">
                                         <div class="input-field col s12 left-align">
-                                            <div ng-show="actualSensor.type == 'SHT2' || actualSensor.type == 'SHT4' || actualSensor.type == 'WM' || actualSensor.type == 'Ms'"> <!-- Humbral de Humedad -->
+                                            <div ng-show="actualSensor.type == 'SHT2' || actualSensor.type == 'SHT4' || (actualSensor.type == 'WM' || actualSensor.type == 'WM3') || actualSensor.type == 'Ms'"> <!-- Humbral de Humedad -->
                                                 <!-- REQ-054: casilla de aviso y, separados, los dos umbrales con su accion -->
                                                     <div class="alerta-bloque">
                                                         <label class="left-align alerta-cabecera">
@@ -3209,25 +3242,25 @@
                                                         </label>
                                                         <div class="alerta-umbrales">
                                                             <div class="alerta-umbral">
-                                                                <label for="editSensorHMinValue" class="alerta-etiqueta">{{ actualSensor.type == 'WM' ? 'No regar' : actualSensor.type == 'SHT2' ? 'Humedad baja' : 'Regar' }}</label>
+                                                                <label for="editSensorHMinValue" class="alerta-etiqueta">{{ (actualSensor.type == 'WM' || actualSensor.type == 'WM3') ? 'No regar' : actualSensor.type == 'SHT2' ? 'Humedad baja' : 'Regar' }}</label>
                                                                 <div class="alerta-campo">
-                                                                    <input id="editSensorHMinValue" type="number" min="0" max="{{ actualSensor.type == 'WM' ? 239 : 100 }}" step="1" ng-model="actualSensor.h.minValue">
-                                                                    <span>{{ actualSensor.type == 'WM' ? 'cb' : '%' }}</span>
+                                                                    <input id="editSensorHMinValue" type="number" min="0" max="{{ (actualSensor.type == 'WM' || actualSensor.type == 'WM3') ? 239 : 100 }}" step="1" ng-model="actualSensor.h.minValue">
+                                                                    <span>{{ (actualSensor.type == 'WM' || actualSensor.type == 'WM3') ? 'cb' : '%' }}</span>
                                                                 </div>
-                                                                <small class="alerta-ayuda">{{ actualSensor.type == 'WM' ? 'Por debajo: suelo saturado' : actualSensor.type == 'SHT2' ? 'Por debajo: ambiente seco' : 'Por debajo: suelo seco' }}</small>
+                                                                <small class="alerta-ayuda">{{ (actualSensor.type == 'WM' || actualSensor.type == 'WM3') ? 'Por debajo: suelo saturado' : actualSensor.type == 'SHT2' ? 'Por debajo: ambiente seco' : 'Por debajo: suelo seco' }}</small>
                                                             </div>
                                                             <div class="alerta-umbral">
-                                                                <label for="editSensorHMaxValue" class="alerta-etiqueta">{{ actualSensor.type == 'WM' ? 'Regar' : actualSensor.type == 'SHT2' ? 'Humedad alta' : 'No regar' }}</label>
+                                                                <label for="editSensorHMaxValue" class="alerta-etiqueta">{{ (actualSensor.type == 'WM' || actualSensor.type == 'WM3') ? 'Regar' : actualSensor.type == 'SHT2' ? 'Humedad alta' : 'No regar' }}</label>
                                                                 <div class="alerta-campo">
-                                                                    <input id="editSensorHMaxValue" type="number" min="0" max="{{ actualSensor.type == 'WM' ? 239 : 100 }}" step="1" ng-model="actualSensor.h.maxValue">
-                                                                    <span>{{ actualSensor.type == 'WM' ? 'cb' : '%' }}</span>
+                                                                    <input id="editSensorHMaxValue" type="number" min="0" max="{{ (actualSensor.type == 'WM' || actualSensor.type == 'WM3') ? 239 : 100 }}" step="1" ng-model="actualSensor.h.maxValue">
+                                                                    <span>{{ (actualSensor.type == 'WM' || actualSensor.type == 'WM3') ? 'cb' : '%' }}</span>
                                                                 </div>
-                                                                <small class="alerta-ayuda">{{ actualSensor.type == 'WM' ? 'Por encima: suelo seco' : actualSensor.type == 'SHT2' ? 'Por encima: exceso de humedad' : 'Por encima: suelo saturado' }}</small>
+                                                                <small class="alerta-ayuda">{{ (actualSensor.type == 'WM' || actualSensor.type == 'WM3') ? 'Por encima: suelo seco' : actualSensor.type == 'SHT2' ? 'Por encima: exceso de humedad' : 'Por encima: suelo saturado' }}</small>
                                                             </div>
                                                         </div>
                                                     </div>
                                             </div>
-                                            <div ng-show="actualSensor.type == 'Tr' || actualSensor.type == 'SHT2' || actualSensor.type == 'SHT4' || actualSensor.type == 'WM' || actualSensor.type == 'Ms'"> <!-- Humbral de temperatura -->
+                                            <div ng-show="actualSensor.type == 'Tr' || actualSensor.type == 'SHT2' || actualSensor.type == 'SHT4' || (actualSensor.type == 'WM' || actualSensor.type == 'WM3') || actualSensor.type == 'Ms'"> <!-- Humbral de temperatura -->
                                                 <!-- REQ-054: casilla de aviso y, separados, los dos umbrales con su accion -->
                                                     <div class="alerta-bloque">
                                                         <label class="left-align alerta-cabecera">
@@ -3256,7 +3289,7 @@
                                                         </div>
                                                     </div>
                                             </div>
-                                            <div ng-show="actualSensor.type == 'SHT4' || actualSensor.type == 'WM' || actualSensor.type == 'Ms'"> <!-- REQ-145: humedad relativa (ambiente) de los sensores de suelo -->
+                                            <div ng-show="actualSensor.type == 'SHT4' || (actualSensor.type == 'WM' || actualSensor.type == 'WM3') || actualSensor.type == 'Ms'"> <!-- REQ-145: humedad relativa (ambiente) de los sensores de suelo -->
                                                 <div class="alerta-bloque">
                                                     <label class="left-align alerta-cabecera">
                                                         <input id="editSensorHrNotify" type="checkbox" ng-model="actualSensor.hr.notify" />
@@ -3361,11 +3394,11 @@
                                                 </div>
                                             </div>
                                             <!-- REQ-091: amenazas biologicas al final de las alertas -->
-                                            <div class="alerta-subtitulo" ng-show="actualSensor.type == 'SHT4' || actualSensor.type == 'WM' || actualSensor.type == 'Ms'">Amenazas biológicas</div>
+                                            <div class="alerta-subtitulo" ng-show="actualSensor.type == 'SHT4' || (actualSensor.type == 'WM' || actualSensor.type == 'WM3') || actualSensor.type == 'Ms'">Amenazas biológicas</div>
                                             <div ng-repeat="actualCulture in listOfCultures" ng-init="isShowDiseaseDetails = false" 
-                                            ng-show="actualSensor.type == 'SHT4' || actualSensor.type == 'WM' || actualSensor.type == 'Ms'">
+                                            ng-show="actualSensor.type == 'SHT4' || (actualSensor.type == 'WM' || actualSensor.type == 'WM3') || actualSensor.type == 'Ms'">
                                                 <p ng-repeat="disease in actualCulture.diseases" ng-show="actualCulture.culture == actualSensor.culture">
-                                                    <label class="left-align">
+                                                    <label class="left-align" title="{{ disease.sintomas || disease.name }}">
                                                         <input id="disease_{{ disease.name }}" type="checkbox" ng-model="actualSensor.alerts[disease.name]" />
                                                         <span class="chip">
                                                             <img ng-src="assets/images/diseases/{{ disease.photo || 'bug-vector-icon.jpg' }}" alt="{{ disease.name }}" style="margin-top: -5px;" ng-show="disease.photo" loading="lazy">
@@ -3448,10 +3481,10 @@
                         <a href="" class="modal-close waves-effect grey waves-grey btn-flat white-text">
                             <i class="material-icons">&nbsp;&nbsp;reply&nbsp;&nbsp;</i></a>
                         <a href="" class="modal-close waves-effect red waves-grey btn-flat white-text" 
-                            ng-click="deleteActualSensor()" ng-show="isSystemOfRole('propietario') || isSystemOfRole('administrador') || isSystemOfRole('desarrollador')">
+                            ng-click="deleteActualSensor()" ng-show="puede('gestionar')">
                             <i class="material-icons">&nbsp;&nbsp;delete&nbsp;&nbsp;</i></a>
                         <a href="" class="modal-close waves-effect teal waves-green btn-flat white-text"
-                            ng-click="editActualSensor()" ng-show="isSystemOfRole('propietario') || isSystemOfRole('administrador') || isSystemOfRole('desarrollador')"><i
+                            ng-click="editActualSensor()" ng-show="puede('gestionar')"><i
                                 class="material-icons">&nbsp;&nbsp;check&nbsp;&nbsp;</i></a>
                     </div>
                 </div>
@@ -3724,6 +3757,8 @@
 
                 <!-- REQ-040: Ayuda como componente (assets/js/components/ayuda/) -->
                 <dta-ayuda ng-if="ayudaAbierta" al-cerrar="cerrarAyuda()"></dta-ayuda>
+                <!-- REQ-208: aviso de temporada (Navidad 2026) al iniciar la app -->
+                <dta-aviso-temporada></dta-aviso-temporada>
 
 <!-- REQ-056: tabla de velocidades del pivote con el estilo comun de ventanas -->
                 <div id="systemConfigModal" class="modal ventana-modal">
@@ -3911,25 +3946,26 @@
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link rel="stylesheet" href="./assets/modules/materialize/css/materialize.min.css">
     <link rel="stylesheet" href="./assets/modules/leaflet/leaflet.css">
-    <link rel="stylesheet" href="./assets/css/style.css?v=26.11.24.003">
+    <link rel="stylesheet" href="./assets/css/style.css?v=26.12.22.004">
     <link rel="stylesheet" href="./assets/css/responsive.css">
     <link rel="stylesheet" href="./assets/css/formularios.css?v=26.11.06.002">
     <!-- REQ-043: Bootstrap 5 aislado en .bs (convive con Materialize mientras se migra) -->
     <link rel="stylesheet" href="./assets/vendor/bootstrap/bootstrap-dta.css?v=5.3.8.1">
     <link rel="stylesheet" href="./assets/css/bootstrap-convivencia.css?v=26.11.06.002">
     <link rel="stylesheet" href="./assets/css/perfil.css?v=26.11.06.003">
-    <link rel="stylesheet" href="./assets/css/ventana.css?v=26.11.22.038">
+    <link rel="stylesheet" href="./assets/css/ventana.css?v=26.12.21.009">
     <!-- REQ-047: tema comun (botones, modales, campos, ventanas) para lo que sigue en Materialize -->
     <link rel="stylesheet" href="./assets/css/tema.css?v=26.11.06.002">
     <link rel="stylesheet" href="./assets/js/components/login/login.css?v=26.11.24.004">
     <link rel="stylesheet" href="./assets/js/components/comunes/version-app/version-app.css?v=26.11.07.003">
     <link rel="stylesheet" href="./assets/js/components/comunes/compartir-app/compartir-app.css?v=26.11.22.033">
+    <link rel="stylesheet" href="./assets/js/components/comunes/aviso-temporada/aviso-temporada.css?v=26.12.25.001">
     <link rel="stylesheet" href="./assets/js/components/comunes/mapa-selector/mapa-selector.css?v=26.11.08.011">
     <link rel="stylesheet" href="./assets/js/components/comunes/lector-codigo/lector-codigo.css?v=26.11.06.001">
-    <link rel="stylesheet" href="./assets/js/components/tablero/tablero.css?v=26.11.24.005">
+    <link rel="stylesheet" href="./assets/js/components/tablero/tablero.css?v=26.12.22.002">
     <link rel="stylesheet" href="./assets/js/components/sistema/paneles.css?v=26.11.22.033">
     <link rel="stylesheet" href="./assets/js/components/ayuda/ayuda.css?v=26.11.06.003">
-    <link rel="stylesheet" href="./assets/js/components/fichas-tecnicas/fichas-tecnicas.css?v=26.11.06.003">
+    <link rel="stylesheet" href="./assets/js/components/fichas-tecnicas/fichas-tecnicas.css?v=26.12.22.005">
 
     <script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
     <!-- #region REQ-023: modales de Perfil y Planes -->
@@ -3951,6 +3987,97 @@
         <span class="boton-notificaciones-contador" ng-bind="bandeja.sinLeer.length > 9 ? '9+' : bandeja.sinLeer.length"></span>
     </a>
 
+    <!-- REQ-182: estacion meteorologica (parametros del dia e historial; datos de UNIFRUT REM via estaciones.php) -->
+    <div id="modalEstacion" class="modal ventana-modal">
+        <div class="bs ventana">
+            <header class="ventana-cabecera">
+                <span class="ventana-icono" aria-hidden="true"><i class="material-icons">thermostat</i></span>
+                <div class="ventana-titulos">
+                    <h2 class="ventana-titulo">{{ estacionVista.estacion.name }}</h2>
+                    <div class="ventana-subtitulo">{{ estacionVista.fuente }}<span ng-if="estacionVista.estacion.region"> · {{ estacionVista.estacion.region }}</span></div>
+                </div>
+                <button type="button" class="btn-close modal-close" aria-label="Cerrar"></button>
+            </header>
+            <div class="ventana-cuerpo">
+                <div class="estacion-modos" role="tablist">
+                    <button type="button" class="btn btn-sm" role="tab" id="estacionModoHoy" ng-click="verModoEstacion('hoy')"
+                        ng-class="estacionVista.modo == 'hoy' ? 'btn-success' : 'btn-outline-success'" aria-selected="{{ estacionVista.modo == 'hoy' }}">
+                        <i class="material-icons align-middle" aria-hidden="true">today</i> Parámetros del día</button>
+                    <button type="button" class="btn btn-sm" role="tab" id="estacionModoHistorial" ng-click="verModoEstacion('historial')"
+                        ng-class="estacionVista.modo == 'historial' ? 'btn-success' : 'btn-outline-success'" aria-selected="{{ estacionVista.modo == 'historial' }}">
+                        <i class="material-icons align-middle" aria-hidden="true">equalizer</i> Historial</button>
+                </div>
+                <p class="ventana-nota" ng-if="estacionVista.cargando">Consultando la estación…</p>
+                <div class="alert alert-warning py-2" role="alert" ng-if="estacionVista.error && !estacionVista.cargando">{{ estacionVista.error }}</div>
+
+                <!-- REQ-184: condiciones actuales (las redes que las publican, como JCAS) -->
+                <section class="ventana-seccion" ng-if="estacionVista.modo == 'hoy' && estacionVista.actual && !estacionVista.cargando">
+                    <h3 class="ventana-seccion-titulo"><i class="material-icons" aria-hidden="true">schedule</i>
+                        Ahora<span ng-if="estacionVista.actual.fecha_hora"> · {{ estacionVista.actual.fecha_hora | date: 'dd/MM/yyyy HH:mm' }}</span></h3>
+                    <div class="estacion-parametros">
+                        <div class="estacion-parametro tono-templado" ng-if="estacionVista.actual.temp !== null"><i class="material-icons estacion-parametro-icono" aria-hidden="true">device_thermostat</i><small>Temperatura</small><b>{{ estacionVista.actual.temp | number: 1 }}</b> °C</div>
+                        <div class="estacion-parametro tono-agua" ng-if="estacionVista.actual.hr !== null"><i class="material-icons estacion-parametro-icono" aria-hidden="true">water_drop</i><small>Humedad relativa</small><b>{{ estacionVista.actual.hr | number: 0 }}</b> %</div>
+                        <div class="estacion-parametro tono-viento" ng-if="estacionVista.actual.viento !== null"><i class="material-icons estacion-parametro-icono" aria-hidden="true">air</i><small>Viento</small><b>{{ estacionVista.actual.viento | number: 1 }}</b> km/h</div>
+                        <div class="estacion-parametro tono-neutro" ng-if="estacionVista.actual.presion !== null"><i class="material-icons estacion-parametro-icono" aria-hidden="true">speed</i><small>Presión atmosférica</small><b>{{ estacionVista.actual.presion | number: 1 }}</b> hPa</div>
+                    </div>
+                </section>
+
+                <section class="ventana-seccion" ng-if="estacionVista.modo == 'hoy' && estacionVista.dia && !estacionVista.cargando">
+                    <h3 class="ventana-seccion-titulo"><i class="material-icons" aria-hidden="true">event</i>
+                        {{ estacionVista.dia.fecha == estacionVista.hoy ? 'Hoy' : 'Último día con datos' }} · {{ estacionVista.dia.fecha }}
+                        <small ng-if="estacionVista.dia.periodo">({{ estacionVista.dia.periodo }})</small>
+                        <span class="badge text-bg-warning ms-1" ng-if="estacionVista.dia.modelo" title="Sin observación: valor de un modelo meteorológico">estimado</span></h3>
+                    <div class="estacion-parametros">
+                        <div class="estacion-parametro tono-{{ p.tono }}" ng-repeat="p in estacionVista.parametros track by p.clave">
+                            <i class="material-icons estacion-parametro-icono" aria-hidden="true">{{ p.icono }}</i>
+                            <small>{{ p.etiqueta }}</small>
+                            <b>{{ p.valor === null ? '—' : (p.valor | number: (p.clave == 'rad' ? 3 : 1)) }}</b> <span>{{ p.valor === null ? '' : p.unidad }}</span>
+                            <small ng-if="p.detalle">{{ p.detalle }}</small>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="ventana-seccion" ng-if="estacionVista.modo == 'historial'">
+                    <form class="row g-2 align-items-end" ng-submit="cargarHistorialEstacion()" novalidate>
+                        <div class="col-6 col-md-4">
+                            <label for="estacionDesde" class="form-label">Desde</label>
+                            <input id="estacionDesde" type="date" class="form-control" ng-model="estacionVista.desde">
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label for="estacionHasta" class="form-label">Hasta</label>
+                            <input id="estacionHasta" type="date" class="form-control" ng-model="estacionVista.hasta">
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <button type="submit" class="btn btn-success w-100" ng-disabled="estacionVista.cargando">Consultar</button>
+                        </div>
+                    </form>
+                    <div class="estacion-grafica" ng-show="estacionVista.filas.length && !estacionVista.cargando"><canvas id="graficaEstacion"></canvas></div>
+                    <div class="estacion-tabla" ng-if="estacionVista.filas.length && !estacionVista.cargando">
+                        <table class="table table-sm table-striped mb-0">
+                            <thead><tr><th><i class="material-icons estacion-th-icono" aria-hidden="true">event</i> Fecha</th><th class="tono-calor"><i class="material-icons estacion-th-icono" aria-hidden="true">thermostat</i> T máx</th><th class="tono-frio"><i class="material-icons estacion-th-icono" aria-hidden="true">ac_unit</i> T mín</th><th class="tono-templado"><i class="material-icons estacion-th-icono" aria-hidden="true">device_thermostat</i> T prom</th><th class="tono-agua"><i class="material-icons estacion-th-icono" aria-hidden="true">water_drop</i> HR %</th><th class="tono-agua"><i class="material-icons estacion-th-icono" aria-hidden="true">umbrella</i> Lluvia</th><th class="tono-planta"><i class="material-icons estacion-th-icono" aria-hidden="true">grass</i> ETo / Evap.</th></tr></thead>
+                            <tbody>
+                                <tr ng-repeat="f in estacionVista.filas track by f.fecha">
+                                    <td>{{ f.fecha }}<span class="badge text-bg-warning ms-1" ng-if="f.modelo" title="Estimado con un modelo">e</span></td>
+                                    <td>{{ f.tmax === null ? '—' : (f.tmax | number: 1) }}</td><td>{{ f.tmin === null ? '—' : (f.tmin | number: 1) }}</td>
+                                    <td>{{ f.tprom === null ? '—' : (f.tprom | number: 1) }}</td><td>{{ humedadDeFila(f) }}</td>
+                                    <td>{{ f.pret === null ? '—' : (f.pret | number: 1) }}</td>
+                                    <td>{{ f.eto !== null ? (f.eto | number: 2) : (f.evap !== null ? (f.evap | number: 1) : '—') }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <p class="ventana-nota" ng-if="estacionVista.nota && !estacionVista.cargando">{{ estacionVista.nota }}</p>
+                <p class="ventana-nota mb-0">Temperatura en °C, humedad relativa en %, lluvia, ETo y evaporación en mm. Fuente: {{ estacionVista.fuente }}.</p>
+            </div>
+            <footer class="ventana-pie">
+                <a class="btn btn-outline-secondary" ng-if="estacionVista.rutaUrl" ng-href="{{ estacionVista.rutaUrl }}" target="_blank" rel="noopener">
+                    <i class="material-icons align-middle me-1" aria-hidden="true">directions</i>Cómo llegar</a>
+                <button type="button" class="btn btn-success modal-close">Listo</button>
+            </footer>
+        </div>
+    </div>
+
     <div id="modalNotificaciones" class="modal ventana-modal">
         <div class="bs ventana">
             <header class="ventana-cabecera">
@@ -3964,21 +4091,37 @@
 
             <div class="ventana-cuerpo">
                 <!-- REQ-101: bandeja -->
+                <!-- REQ-181: Sin leer e Historial como acordeon (Sin leer abierto y Historial cerrado al abrir la ventana) -->
                 <section class="ventana-seccion">
-                    <h3 class="ventana-seccion-titulo"><i class="material-icons" aria-hidden="true">fiber_new</i> Sin leer
-                        <span class="badge rounded-pill text-bg-danger ms-1" ng-if="bandejaVista.sinLeer.length">{{ bandejaVista.sinLeer.length }}</span></h3>
-                    <p class="ventana-nota mb-0" ng-if="!bandejaVista.sinLeer.length">No hay notificaciones nuevas.</p>
-                    <ul class="bandeja-lista" ng-if="bandejaVista.sinLeer.length">
-                        <li class="bandeja-item bandeja-nueva" ng-repeat="n in bandejaVista.sinLeer track by n.id" ng-include="'plantillaNotificacion'"></li>
-                    </ul>
+                    <h3 class="ventana-seccion-titulo">
+                        <button type="button" class="ventana-acordeon" id="acordeonSinLeer" ng-click="alternarSeccionBandeja('sinLeer')"
+                            aria-expanded="{{ seccionesBandeja.sinLeer ? 'true' : 'false' }}" aria-controls="bandejaSinLeer">
+                            <i class="material-icons" aria-hidden="true">fiber_new</i> Sin leer
+                            <span class="badge rounded-pill text-bg-danger ms-1" ng-if="bandejaVista.sinLeer.length">{{ bandejaVista.sinLeer.length }}</span>
+                            <i class="material-icons ventana-acordeon-flecha" aria-hidden="true">{{ seccionesBandeja.sinLeer ? 'expand_less' : 'expand_more' }}</i>
+                        </button></h3>
+                    <div id="bandejaSinLeer" ng-show="seccionesBandeja.sinLeer">
+                        <p class="ventana-nota mb-0" ng-if="!bandejaVista.sinLeer.length">No hay notificaciones nuevas.</p>
+                        <ul class="bandeja-lista" ng-if="bandejaVista.sinLeer.length">
+                            <li class="bandeja-item bandeja-nueva" ng-repeat="n in bandejaVista.sinLeer track by n.id" ng-include="'plantillaNotificacion'"></li>
+                        </ul>
+                    </div>
                 </section>
                 <section class="ventana-seccion">
-                    <h3 class="ventana-seccion-titulo"><i class="material-icons" aria-hidden="true">history</i> Historial
-                        <button type="button" class="btn btn-link btn-sm ms-auto p-0" ng-if="bandejaVista.historial.length" ng-click="borrarHistorialDeNotificaciones()">Borrar historial</button></h3>
-                    <p class="ventana-nota mb-0" ng-if="!bandejaVista.historial.length">Aún no hay notificaciones anteriores en este dispositivo.</p>
-                    <ul class="bandeja-lista" ng-if="bandejaVista.historial.length">
-                        <li class="bandeja-item" ng-repeat="n in bandejaVista.historial | limitTo: 50 track by n.id" ng-include="'plantillaNotificacion'"></li>
-                    </ul>
+                    <h3 class="ventana-seccion-titulo">
+                        <button type="button" class="ventana-acordeon" id="acordeonHistorial" ng-click="alternarSeccionBandeja('historial')"
+                            aria-expanded="{{ seccionesBandeja.historial ? 'true' : 'false' }}" aria-controls="bandejaHistorial">
+                            <i class="material-icons" aria-hidden="true">history</i> Historial
+                            <span class="badge rounded-pill text-bg-secondary ms-1" ng-if="bandejaVista.historial.length">{{ bandejaVista.historial.length }}</span>
+                            <i class="material-icons ventana-acordeon-flecha" aria-hidden="true">{{ seccionesBandeja.historial ? 'expand_less' : 'expand_more' }}</i>
+                        </button>
+                        <button type="button" class="btn btn-link btn-sm ms-auto p-0" ng-if="seccionesBandeja.historial && bandejaVista.historial.length" ng-click="borrarHistorialDeNotificaciones()">Borrar historial</button></h3>
+                    <div id="bandejaHistorial" ng-show="seccionesBandeja.historial">
+                        <p class="ventana-nota mb-0" ng-if="!bandejaVista.historial.length">Aún no hay notificaciones anteriores en este dispositivo.</p>
+                        <ul class="bandeja-lista" ng-if="bandejaVista.historial.length">
+                            <li class="bandeja-item" ng-repeat="n in bandejaVista.historial | limitTo: 50 track by n.id" ng-include="'plantillaNotificacion'"></li>
+                        </ul>
+                    </div>
                 </section>
                 <script type="text/ng-template" id="plantillaNotificacion">
                     <span class="bandeja-tipo" ng-style="{ 'background': tiposDeNotificacion[n.tipo].color }" title="{{ tiposDeNotificacion[n.tipo].etiqueta }}">
@@ -4013,6 +4156,16 @@
                             <span class="ventana-opcion-ayuda">Suena una alarma cuando un equipo necesita atención.</span>
                         </span>
                         <span class="ventana-interruptor" ng-class="{ activo: getSoundStatus() }" aria-hidden="true"></span>
+                    </button>
+                    <!-- REQ-181: solo administrador y desarrollador (ven todos los equipos) -->
+                    <button type="button" class="ventana-opcion" id="opcionAvisosTodos" ng-if="accedeATodosLosEquipos()" ng-click="alternarAvisosDeTodos()"
+                        role="switch" aria-checked="{{ avisosDeTodos() ? 'true' : 'false' }}">
+                        <span class="ventana-opcion-icono" aria-hidden="true"><i class="material-icons">travel_explore</i></span>
+                        <span class="ventana-opcion-texto">
+                            <span class="ventana-opcion-titulo">Avisos de todos los equipos</span>
+                            <span class="ventana-opcion-ayuda">Con la app abierta, recibe en la bandeja (y con sonido) los avisos de los equipos de todos los usuarios.</span>
+                        </span>
+                        <span class="ventana-interruptor" ng-class="{ activo: avisosDeTodos() }" aria-hidden="true"></span>
                     </button>
                     <p class="ventana-nota mb-0">Las preferencias se guardan en este dispositivo y se conservan al cerrar sesión.</p>
                 </section>
@@ -4184,28 +4337,33 @@
     <script src="./assets/js/logic/secuencias.js?v=26.11.02.001"></script>
     <script src="./assets/js/logic/estado.js?v=26.11.07.018"></script>
     <script src="./assets/js/logic/ids.js?v=26.11.08.002"></script>
-    <script src="./assets/js/logic/equipos.js?v=26.11.22.020"></script>
+    <script src="./assets/js/logic/nomenclatura.js?v=26.12.20.003"></script>
+    <script src="./assets/js/logic/roles.js?v=26.12.20.010"></script>
+    <script src="./assets/js/logic/equipos.js?v=26.12.21.018"></script>
     <script src="./assets/js/logic/login.js?v=26.11.24.004"></script>
     <script src="./assets/js/logic/perfil.js?v=26.11.05.001"></script>
     <script src="./assets/js/logic/riego.js?v=26.11.06.001"></script>
-    <script src="./assets/js/logic/cultivos.js?v=26.11.22.027"></script>
+    <script src="./assets/js/logic/cultivos.js?v=26.12.22.005"></script>
     <script src="./assets/js/logic/geo.js?v=26.11.20.018"></script>
-    <script src="./assets/js/logic/humedad.js?v=26.11.07.020"></script>
+    <script src="./assets/js/logic/humedad.js?v=26.12.21.008"></script>
     <script src="./assets/js/logic/pivote.js?v=26.11.07.005"></script>
     <script src="./assets/js/logic/panel.js?v=26.11.22.020"></script>
     <script src="./assets/js/logic/unidades.js?v=26.11.07.012"></script>
-    <script src="./assets/js/logic/estaciones.js?v=26.11.21.001"></script>
+    <script src="./assets/js/logic/estaciones.js?v=26.12.21.009"></script>
     <script src="./assets/js/logic/frio.js?v=26.11.22.026"></script>
-    <script src="./assets/js/logic/historial.js?v=26.11.22.022"></script>
-    <script src="./assets/js/logic/nevera.js?v=26.11.22.024"></script>
+    <script src="./assets/js/logic/historial.js?v=26.12.20.002"></script>
+    <script src="./assets/js/logic/nevera.js?v=26.12.21.007"></script>
+    <script src="./assets/js/logic/registro.js?v=26.12.21.007"></script>
     <script src="./assets/js/logic/grafica.js?v=26.11.13.001"></script>
-    <script src="./assets/js/logic/tablero.js?v=26.11.24.005"></script>
+    <script src="./assets/js/logic/decision.js?v=26.12.22.005"></script>
+    <script src="./assets/js/logic/agua.js?v=26.12.21.018"></script>
+    <script src="./assets/js/logic/tablero.js?v=26.12.22.005"></script>
     <script src="./assets/js/logic/resumen.js?v=26.11.22.020"></script>
     <script src="./assets/js/logic/notificaciones.js?v=26.11.22.032"></script>
-    <script src="./assets/js/logic/satelite.js?v=26.11.22.035"></script>
-    <script src="./assets/js/logic/medidor.js?v=26.11.07.016"></script>
+    <script src="./assets/js/logic/satelite.js?v=26.12.22.004"></script>
+    <script src="./assets/js/logic/medidor.js?v=26.12.20.002"></script>
     <script src="./assets/js/logic/parcela.js?v=26.11.22.018"></script>
-    <script src="./assets/js/services/repositorio.js?v=26.11.22.027"></script>
+    <script src="./assets/js/services/repositorio.js?v=26.12.20.008"></script>
     <script src="./assets/js/services/adaptadorFirebase.js?v=26.11.02.001"></script>
     <script src="./assets/js/services/autenticacion.js?v=26.11.02.001"></script>
     <script src="./assets/js/services/adaptadorFirebaseAuth.js?v=26.11.02.001"></script>
@@ -4213,7 +4371,7 @@
     <script src="./assets/js/services/buzon-notificaciones.js?v=26.11.20.004"></script>
     <script src="./assets/js/services/cache-satelite.js?v=26.11.22.035"></script>
     <script src="./assets/js/firebaseConfig.js?v=26.11.02.001"></script>
-    <script src="./assets/js/firebaseComm.js?v=26.11.05.001"></script>
+    <script src="./assets/js/firebaseComm.js?v=26.12.20.010"></script>
     <script src="./assets/js/firebaseMessaging.js?v=26.11.20.004"></script>
     <script src="./assets/js/jquery.min.js?v=26.11.02.001"></script>
     <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.6.9/angular.min.js"></script>
@@ -4229,9 +4387,9 @@
 <script src="./assets/js/logic/meteo.js?v=26.11.02.001"></script>
     <script src="./assets/js/logic/aviso.js?v=26.11.02.001"></script>
 <script src="./assets/vendor/bootstrap/bootstrap.bundle.min.js?v=5.3.8"></script>
-    <script src="./assets/js/core.js?v=26.11.24.005"></script>
+    <script src="./assets/js/core.js?v=26.12.22.005"></script>
     <!-- REQ-038: factories, ayudas de interfaz y componentes (despues de core.js, que crea el modulo) -->
-    <script src="./assets/js/app/version.js?v=26.11.24.005"></script>
+    <script src="./assets/js/app/version.js?v=26.12.25.001"></script>
     <script src="./assets/js/app/reglas.factory.js?v=26.11.06.001"></script>
     <script src="./assets/js/app/auth.factory.js?v=26.11.24.004"></script>
     <script src="./assets/js/app/repo.factory.js?v=26.11.06.001"></script>
@@ -4243,18 +4401,19 @@
     <script src="./assets/js/components/login/login.component.js?v=26.11.24.004"></script>
     <script src="./assets/js/components/comunes/version-app/version-app.component.js?v=26.11.07.003"></script>
     <script src="./assets/js/components/comunes/compartir-app/compartir-app.component.js?v=26.11.22.033"></script>
+    <script src="./assets/js/components/comunes/aviso-temporada/aviso-temporada.component.js?v=26.12.25.001"></script>
     <script src="./assets/js/components/comunes/mapa-selector/mapa-selector.component.js?v=26.11.08.011"></script>
     <script src="./assets/js/components/comunes/lector-codigo/lector-codigo.component.js?v=26.11.06.001"></script>
     <script src="./assets/js/components/sistema/panel-pivote-central/panel-pivote-central.component.js?v=26.11.20.011"></script>
-    <script src="./assets/js/components/tablero/tablero.component.js?v=26.11.24.005"></script>
+    <script src="./assets/js/components/tablero/tablero.component.js?v=26.12.22.003"></script>
     <script src="./assets/js/components/sistema/panel-pozo/panel-pozo.component.js?v=26.11.06.001"></script>
     <script src="./assets/js/components/sistema/panel-pivote-lineal/panel-pivote-lineal.component.js?v=26.11.20.011"></script>
     <script src="./assets/js/components/sistema/panel-estacionario/panel-estacionario.component.js?v=26.11.08.014"></script>
-    <script src="./assets/js/components/sistema/panel-sensores/panel-sensores.component.js?v=26.11.22.023"></script>
-    <script src="./assets/js/components/sistema/panel-nevera/panel-nevera.component.js?v=26.11.22.028"></script>
+    <script src="./assets/js/components/sistema/panel-sensores/panel-sensores.component.js?v=26.12.20.002"></script>
+    <script src="./assets/js/components/sistema/panel-nevera/panel-nevera.component.js?v=26.12.21.007"></script>
     <script src="./assets/js/components/sistema/plan-pivote/plan-pivote.component.js?v=26.11.07.008"></script>
     <script src="./assets/js/components/ayuda/ayuda.component.js?v=26.11.22.033"></script>
-    <script src="./assets/js/components/fichas-tecnicas/fichas-tecnicas.component.js?v=26.11.06.003"></script>
+    <script src="./assets/js/components/fichas-tecnicas/fichas-tecnicas.component.js?v=26.12.22.005"></script>
     <script type="text/javascript" src="./assets/modules/datepicker/daterangepicker.js"></script>
 
     <!-- #endregion: CSS Y SCRIPTS -->

@@ -1341,6 +1341,46 @@ canvas[id^="myChart"],
     display: none;
 }
 
+/* REQ-189: equipo seleccionado en el mapa: dos ondas que salen del pie del pin, del color de su estado.
+   REQ-189 (ajuste): con más contraste sobre cualquier fondo (satélite, calles, gris): trazo grueso del color del estado con
+   borde blanco fino (1 px) y sombra oscura, relleno translúcido y más alcance. El pin queda como siempre. */
+.marcador-equipo-seleccionado .marcador-equipo::before,
+.marcador-equipo-seleccionado .marcador-equipo::after {
+    content: "";
+    position: absolute;
+    left: 17px;
+    top: 38px;
+    width: 24px;
+    height: 12px;
+    margin: -6px 0 0 -12px;
+    border-radius: 50%;
+    border: 3px solid var(--estado, #20b2aa);
+    background: rgba(255, 255, 255, 0.18);
+    background: color-mix(in srgb, var(--estado, #20b2aa) 30%, transparent);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 6px 2px rgba(0, 0, 0, 0.55);   /* REQ-189 (ajuste): borde blanco fino */
+    opacity: 0;
+    pointer-events: none;
+    z-index: -1;
+    animation: senal-equipo 2.4s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+.marcador-equipo-seleccionado .marcador-equipo::after {
+    animation-delay: 1.2s;
+}
+@keyframes senal-equipo {
+    0% { transform: scale(0.5); opacity: 1; }
+    60% { opacity: 0.6; }
+    100% { transform: scale(4.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .marcador-equipo-seleccionado .marcador-equipo::before { animation: none; opacity: 0.9; transform: scale(2.2); }
+    .marcador-equipo-seleccionado .marcador-equipo::after { display: none; }
+}
+
+/* REQ-189: "Agregar equipo" con los mismos iconos del listado de equipos */
+.nuevo-equipo-tipos .nuevo-equipo-icono {
+    margin: 14px auto 0;
+}
+
 /* REQ-089/092: vista satelital. Con la imagen visible no hay ningun relleno sobre ella (ni humedad, ni sectores, ni
    rayas de lectura vieja): solo los bordes, para no alterar sus colores. Las parcelas se siguen pudiendo tocar (en SVG
    un relleno transparente sigue recibiendo el toque). */
@@ -2169,3 +2209,80 @@ canvas[id^="myChart"],
 @media (min-width: 600px) {
     #modalNuevoEquipo .nuevo-equipo-tipos, #modalNuevoSensor .nuevo-equipo-tipos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* REQ-180: equipo eliminado (oculto para sus usuarios): punto rojo abajo a la derecha de la tarjeta (solo administrador) */
+.lista-equipos .tarjeta-equipo { position: relative; }
+.tarjeta-equipo-eliminado {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #e53935;
+    box-shadow: 0 0 0 2px #ffffff;
+    pointer-events: none;
+}
+
+/* REQ-182: estaciones meteorologicas en el mapa (icono, grupo con numero y ficha con menu) */
+.marcador-estacion-icono { background: transparent; border: 0; }
+.marcador-estacion {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #1565c0;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.marcador-estacion .material-icons { font-size: 18px; line-height: 18px; }
+.marcador-estacion-grupo { background: #0d47a1; }
+.marcador-estacion-grupo b {
+    position: absolute;
+    top: -8px;
+    right: -10px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #0d47a1;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.ficha-estacion { --estado: #1565c0; }
+.ficha-estacion .ficha-equipo-opciones { grid-template-columns: repeat(2, 1fr); }
+.ficha-estacion button.ficha-equipo-opcion { border: 0; width: 100%; font-family: inherit; }
+.ficha-estacion-lista { display: grid; gap: 4px; margin-top: 10px; max-height: 220px; overflow-y: auto; }
+.ficha-estacion-lista .ficha-equipo-opcion { flex-direction: row; justify-content: flex-start; gap: 8px; padding: 8px 10px; text-align: left; }
+
+/* REQ-184: color del icono segun la red de la estacion */
+.marcador-estacion-unifrut { background: #1565c0; }
+.marcador-estacion-jcas { background: #6a1b9a; }
+.marcador-estacion-sih { background: #2e7d32; }
+.marcador-estacion-noaa { background: #00838f; }
+.marcador-estacion-meteostat { background: #ef6c00; }
+.marcador-estacion-synoptic { background: #c62828; }
+.marcador-estacion-varias { background: #455a64; }
+.marcador-estacion-grupo.marcador-estacion-unifrut { background: #0d47a1; }
+.ficha-estacion-jcas { --estado: #6a1b9a; }
+.ficha-estacion-sih { --estado: #2e7d32; }
+.ficha-estacion-noaa { --estado: #00838f; }
+.ficha-estacion-meteostat { --estado: #ef6c00; }
+.ficha-estacion-synoptic { --estado: #c62828; }
+.ficha-estacion-lista .ficha-equipo-opcion small { display: block; font-weight: 400; color: #607d8b; }
+
+/* REQ-192: caudal con su unidad en Ajustes del sistema */
+.caudal-con-unidad { display: flex; gap: 8px; align-items: center; }
+.caudal-con-unidad input { flex: 1 1 auto; min-width: 0; }
+.caudal-con-unidad select { flex: 0 0 auto; width: auto; height: 2.4rem; padding: 0 6px; }
+#modalAdjust .alerta-ayuda { display: block; color: #c25e00; font-size: 0.78rem; }
+
+/* REQ-206: aviso cuando el mapa amplia la ultima imagen disponible */
+.mapa-aviso-ampliado { padding: 3px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.88); color: #37474f; font-size: 0.75rem; font-weight: 600; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }

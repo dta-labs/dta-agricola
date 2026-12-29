@@ -13,7 +13,7 @@
                     </span>
                     <div class="fichas-titulos">
                         <h2 class="modal-title fichas-titulo" id="fichasTitulo">{{ vm.ficha ? vm.ficha.cultivo : 'Fichas técnicas' }}</h2>
-                        <div class="fichas-subtitulo">{{ vm.ficha ? (vm.ficha.detalle || 'Plan de riego por etapas') : 'Plan de riego por cultivo' }}</div>
+                        <div class="fichas-subtitulo">{{ vm.ficha ? (vm.ficha.detalle || 'Plan por etapas') : 'Plan, plagas y datos técnicos por cultivo' }}</div>
                     </div>
                     <button type="button" class="btn-close" ng-click="vm.cerrar()" aria-label="Cerrar"></button>
                 </div>
@@ -33,18 +33,23 @@
                                 <i class="material-icons" aria-hidden="true">search</i>
                                 <input type="search" class="form-control" ng-model="vm.filtro" placeholder="Buscar cultivo" aria-label="Buscar cultivo">
                             </div>
+                            <div class="fichas-grupos" ng-if="vm.grupos.length > 1" role="group" aria-label="Filtrar por grupo">
+                                <button type="button" class="btn btn-sm fichas-grupo" ng-class="{ 'fichas-grupo-activo': !vm.grupo }" ng-click="vm.elegirGrupo('')">Todos</button>
+                                <button type="button" class="btn btn-sm fichas-grupo" ng-repeat="g in vm.grupos" ng-class="{ 'fichas-grupo-activo': vm.grupo == g.clave }"
+                                    ng-click="vm.elegirGrupo(g.clave)" aria-pressed="{{ vm.grupo == g.clave }}">{{ g.nombre }}</button>
+                            </div>
                             <div class="alert alert-warning py-2 fichas-aviso" ng-if="vm.aviso" role="status">
                                 <i class="material-icons align-middle me-1" aria-hidden="true">lock</i>{{ vm.aviso }}
                             </div>
                             <div class="list-group fichas-lista">
                                 <button type="button" class="list-group-item list-group-item-action fichas-fila"
-                                    ng-repeat="cultivo in vm.cultivos | filter:{ culture: vm.filtro }" ng-click="vm.abrir(cultivo)">
+                                    ng-repeat="cultivo in vm.cultivos | filter:vm.visible" ng-click="vm.abrir(cultivo)">
                                     <span class="fichas-fila-icono" ng-class="vm.esGratuito(cultivo) ? 'fichas-gratis' : 'fichas-pago'" aria-hidden="true">
                                         <i class="material-icons">{{ vm.esGratuito(cultivo) ? "grass" : "lock" }}</i>
                                     </span>
                                     <span class="fichas-fila-texto">
                                         <span class="fichas-nombre">{{ cultivo.culture }}</span>
-                                        <span class="fichas-detalle" ng-if="cultivo.detail">{{ cultivo.detail }}</span>
+                                        <span class="fichas-detalle" ng-if="cultivo.detail || cultivo.grupo">{{ cultivo.detail }}<span ng-if="cultivo.detail && cultivo.grupo"> · </span>{{ vm.nombreGrupo(cultivo.grupo) }}</span>
                                     </span>
                                     <span class="badge rounded-pill" ng-class="vm.esGratuito(cultivo) ? 'text-bg-success' : 'text-bg-light border'">
                                         {{ vm.esGratuito(cultivo) ? 'Gratis' : 'De pago' }}
@@ -52,29 +57,59 @@
                                     <i class="material-icons fichas-ir" aria-hidden="true">chevron_right</i>
                                 </button>
                             </div>
-                            <div class="fichas-estado" ng-if="!(vm.cultivos | filter:{ culture: vm.filtro }).length">
-                                Ningún cultivo coincide con "{{ vm.filtro }}".
+                            <div class="fichas-estado" ng-if="!(vm.cultivos | filter:vm.visible).length">
+                                Ningún cultivo coincide con la búsqueda.
                             </div>
                         </div>
                     </div>
 
-                    <!-- Ficha del cultivo -->
-                    <ol class="fichas-etapas" ng-if="vm.ficha">
-                        <li class="fichas-etapa" ng-repeat="etapa in vm.ficha.etapas">
-                            <div class="fichas-dia" ng-class="{ 'fichas-dia-vacio': !etapa.mostrarDia }">
-                                <span ng-if="etapa.mostrarDia" class="fichas-dia-numero">{{ etapa.dia }}</span>
-                                <span ng-if="etapa.mostrarDia" class="fichas-dia-texto">días</span>
-                            </div>
-                            <div class="fichas-etapa-texto">
-                                <div class="fichas-accion">{{ etapa.accion }}</div>
-                                <div class="fichas-margen" ng-if="etapa.rango">
-                                    <i class="material-icons" aria-hidden="true">schedule</i> Margen de aplicación: {{ etapa.rango }} días
+                    <!-- Ficha del cultivo (REQ-207: plan, plagas y datos tecnicos) -->
+                    <div ng-if="vm.ficha">
+                        <ul class="nav nav-pills fichas-pestanas" role="tablist">
+                            <li class="nav-item"><button type="button" class="nav-link" ng-class="{ active: vm.pestana == 'plan' }" ng-click="vm.verPestana('plan')">Plan</button></li>
+                            <li class="nav-item" ng-if="vm.ficha.plagas.length"><button type="button" class="nav-link" ng-class="{ active: vm.pestana == 'plagas' }" ng-click="vm.verPestana('plagas')">Plagas y enfermedades <span class="badge rounded-pill text-bg-light">{{ vm.ficha.plagas.length }}</span></button></li>
+                            <li class="nav-item" ng-if="vm.ficha.datos.length"><button type="button" class="nav-link" ng-class="{ active: vm.pestana == 'datos' }" ng-click="vm.verPestana('datos')">Datos técnicos</button></li>
+                        </ul>
+
+                        <ol class="fichas-etapas" ng-if="vm.pestana == 'plan'">
+                            <li class="fichas-etapa" ng-repeat="etapa in vm.ficha.etapas" ng-class="'fichas-tipo-' + (etapa.tipo || 'x')">
+                                <div class="fichas-dia" ng-class="{ 'fichas-dia-vacio': !etapa.mostrarDia && !etapa.mesCorto }">
+                                    <span ng-if="etapa.mostrarDia" class="fichas-dia-numero">{{ etapa.dia }}</span>
+                                    <span ng-if="etapa.mostrarDia" class="fichas-dia-texto">días</span>
+                                    <span ng-if="!etapa.mostrarDia && etapa.mesCorto" class="fichas-dia-numero fichas-dia-mes">{{ etapa.mesCorto }}</span>
                                 </div>
-                                <div class="fichas-etapa-detalle" ng-if="etapa.detalle">{{ etapa.detalle }}</div>
+                                <div class="fichas-etapa-texto">
+                                    <div class="fichas-accion">{{ etapa.accion }} <span class="fichas-tipo" ng-if="etapa.tipoTexto">{{ etapa.tipoTexto }}</span></div>
+                                    <div class="fichas-margen" ng-if="etapa.margen || etapa.rango">
+                                        <i class="material-icons" aria-hidden="true">schedule</i> {{ etapa.margen || (etapa.rango + ' días') }}
+                                    </div>
+                                    <div class="fichas-etapa-detalle" ng-if="etapa.detalle">{{ etapa.detalle }}</div>
+                                    <div class="fichas-dosis" ng-if="etapa.dosis"><i class="material-icons" aria-hidden="true">{{ etapa.tipo == 'r' ? 'water_drop' : 'science' }}</i> {{ etapa.dosis }}</div>
+                                </div>
+                            </li>
+                            <li class="fichas-estado" ng-if="!vm.ficha.etapas.length">Esta ficha aún no tiene etapas.</li>
+                        </ol>
+
+                        <div class="fichas-plagas" ng-if="vm.pestana == 'plagas'">
+                            <div class="fichas-plaga" ng-repeat="plaga in vm.ficha.plagas">
+                                <div class="fichas-plaga-cabeza">
+                                    <span class="fichas-plaga-nombre">{{ plaga.nombre }}</span>
+                                    <span class="badge rounded-pill fichas-plaga-tipo" ng-class="'fichas-plaga-' + plaga.tipo">{{ plaga.tipo }}</span>
+                                </div>
+                                <div class="fichas-plaga-cientifico" ng-if="plaga.cientifico">{{ plaga.cientifico }}</div>
+                                <div class="fichas-plaga-fila" ng-if="plaga.fase || plaga.organo"><b>Cuándo y dónde:</b> {{ plaga.fase }}<span ng-if="plaga.fase && plaga.organo"> · </span>{{ plaga.organo }}</div>
+                                <div class="fichas-plaga-fila" ng-if="plaga.sintomas"><b>Qué buscar:</b> {{ plaga.sintomas }}</div>
+                                <div class="fichas-plaga-fila" ng-if="plaga.condiciones"><b>Condiciones de riesgo:</b> {{ plaga.condiciones }}</div>
+                                <div class="fichas-plaga-fila" ng-if="plaga.manejo"><b>Manejo:</b> {{ plaga.manejo }}</div>
                             </div>
-                        </li>
-                        <li class="fichas-estado" ng-if="!vm.ficha.etapas.length">Esta ficha aún no tiene etapas.</li>
-                    </ol>
+                        </div>
+
+                        <dl class="fichas-datos" ng-if="vm.pestana == 'datos'">
+                            <div class="fichas-dato" ng-repeat="d in vm.ficha.datos">
+                                <dt>{{ d.etiqueta }}</dt><dd>{{ d.valor }}</dd>
+                            </div>
+                        </dl>
+                    </div>
                 </div>
 
                 <div class="modal-footer fichas-pie">

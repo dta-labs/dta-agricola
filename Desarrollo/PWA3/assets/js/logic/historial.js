@@ -152,7 +152,7 @@
     function color(sensor, medida, valor) {
         if (medida === "temperatura") return colorDeTemperatura(sensor, valor);
         if (medida === "hr") return colorDeHumedadRelativa(sensor, valor);
-        if (sensor && sensor.type === "WM") return colorDeTension(valor);
+        if (sensor && (sensor.type === "WM" || sensor.type === "WM3")) return colorDeTension(valor);   // REQ-173
         return colorDeHumedad(sensor, valor);
     }
 

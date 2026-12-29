@@ -8,7 +8,7 @@
 (function (raiz) {
     "use strict";
 
-    var VERSION = "26.11.22.028";
+    var VERSION = "26.12.21.007";
 
     function Controlador(dtaReglas) {
         var vm = this;
@@ -24,12 +24,13 @@
         vm.tarjeta = function (clave, sensor) {
             var unidad = vm.sistema && vm.sistema.tempUnit === "F" ? "F" : "C";
             var tipoSistema = vm.sistema && vm.sistema.type;
-            if (cache.datos !== vm.datos || cache.unidad !== unidad || cache.tipo !== tipoSistema) cache = { datos: vm.datos, unidad: unidad, tipo: tipoSistema, porClave: {} };
+            var fallas = vm.sistema && vm.sistema.log && vm.sistema.log.fallas;   // REQ-186
+            if (cache.datos !== vm.datos || cache.unidad !== unidad || cache.tipo !== tipoSistema || cache.fallas !== fallas) cache = { datos: vm.datos, unidad: unidad, tipo: tipoSistema, fallas: fallas, porClave: {} };
             var huella = JSON.stringify([sensor && sensor.type, sensor && sensor.alias, sensor && sensor.id, sensor && sensor.t, sensor && sensor.h, sensor && sensor.psi, sensor && sensor.fl, sensor && sensor.i, sensor && sensor.culture, sensor && sensor.cultures]);
             var guardada = cache.porClave[clave];
             if (guardada && guardada.huella === huella) return guardada.valor;
             var nevera = (raiz.DTALogic && raiz.DTALogic.nevera) || (typeof require === "function" ? require("../../../logic/nevera.js") : null);
-            var valor = nevera.tarjeta(sensor, vm.datos, nevera.indiceDe(clave), unidad, { tipoSistema: tipoSistema });
+            var valor = nevera.tarjeta(sensor, vm.datos, nevera.indiceDe(clave), unidad, { tipoSistema: tipoSistema, fallas: fallas });
             cache.porClave[clave] = { huella: huella, valor: valor };
             return valor;
         };

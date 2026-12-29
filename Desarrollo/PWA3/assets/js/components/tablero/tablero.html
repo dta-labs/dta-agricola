@@ -38,7 +38,7 @@
         </button>
     </div>
 
-    <!-- 1. Alertas: rojo solo con fallas reales o riesgo inmediato; lo demas, por revisar -->
+    <!-- 1. Estado general (REQ-193): cuantos problemas hay; el detalle esta en "Requiere tu atención" -->
     <section class="tablero-seccion" aria-label="Alertas">
         <!-- REQ-138: abre la ventana de notificaciones -->
         <button type="button" class="tablero-semaforo" ng-class="'nivel-' + vm.datos.semaforo.nivel" ng-click="vm.alAbrirNotificaciones()"
@@ -49,93 +49,170 @@
             <span>
                 <span class="tablero-semaforo-titulo">{{ vm.titulo(vm.datos.semaforo.titulo) }}</span>
                 <span class="tablero-semaforo-detalle">{{ vm.titulo(vm.datos.semaforo.detalle) }}</span>
-                <span class="tablero-semaforo-cuentas" ng-if="vm.datos.alertas.criticas || vm.datos.alertas.agronomia || vm.datos.alertas.revision">
-                    <span class="cuenta cuenta-critica" ng-if="vm.datos.alertas.criticas">{{ vm.datos.alertas.criticas }} {{ vm.datos.alertas.criticas == 1 ? 'crítica' : 'críticas' }}</span>
-                    <span class="cuenta cuenta-atencion" ng-if="vm.datos.alertas.agronomia">{{ vm.datos.alertas.agronomia }} de suelo</span>
-                    <span class="cuenta cuenta-revision" ng-if="vm.datos.alertas.revision">{{ vm.datos.alertas.revision }} por revisar</span>
-                </span>
             </span>
             <i class="material-icons tablero-semaforo-ir" aria-hidden="true">chevron_right</i>
         </button>
     </section>
 
-    <!-- 2. Indicadores. REQ-156: 6, por importancia y certeza (medido > pronostico > estimado > modelo) -->
+    <!-- 2. Indicadores (REQ-193/198): cada uno responde una pregunta, dice su estado en palabras y, al tocarlo, muestra el
+         detalle que lo respalda (con acceso al equipo o a la seccion). Cada enfoque ve los suyos en su orden. -->
     <section class="tablero-seccion" aria-label="Indicadores">
         <div class="tablero-kpis">
-            <div class="tablero-kpi" title="Riego y equipos: estado reportado por los equipos">
-                <span class="tablero-kpi-etiqueta"><i class="material-icons" aria-hidden="true">water_drop</i> Regando ahora</span>
-                <span class="tablero-kpi-valor">{{ vm.datos.kpis.regando }} <small>{{ vm.datos.kpis.regando == 1 ? 'equipo' : 'equipos' }}</small></span>
-                <span class="tablero-kpi-nota" ng-class="{ 'nota-critica': vm.datos.kpis.fallasCriticas }">{{ vm.datos.kpis.fallasCriticas ? vm.datos.kpis.fallasCriticas + ' con falla crítica' : 'Sin fallas críticas' }}</span>
+            <button type="button" class="tablero-kpi" ng-if="vm.kpi('inteligencia')" ng-style="{ order: vm.ordenKpi('inteligencia') }" ng-click="vm.abrirKpi('inteligencia')"
+                ng-class="{ abierto: vm.kpiAbierto == 'inteligencia' }" aria-haspopup="dialog" aria-expanded="{{ vm.kpiAbierto == 'inteligencia' }}" title="¿Qué decido hoy en cada parcela? Decisiones del motor de DTA-Agrícola con la medición de los sensores, la imagen satelital, la fase del cultivo y el clima">
+                <span class="tablero-kpi-etiqueta"><i class="material-icons" aria-hidden="true">tips_and_updates</i> Recomendaciones</span>
+                <!-- REQ-204: lo principal, cuantas parcelas necesitan una decision hoy; debajo, cuantas de cada urgencia -->
+                <span class="tablero-kpi-valor">{{ vm.decisionesUrgentes() }} <small>{{ vm.decisionesUrgentes() == 1 ? 'parcela necesita una decisión hoy' : 'parcelas necesitan una decisión hoy' }}</small></span>
+                <span class="tablero-kpi-urgencias">Urgencia: <span ng-repeat="n in vm.URGENCIAS track by n" ng-class="'urgencia-' + n"><b>{{ vm.porUrgencia(n) }}</b> {{ n }}</span></span>
+                <span class="tablero-kpi-certeza">Analítica</span>
+            </button>
+            <button type="button" class="tablero-kpi" ng-if="vm.kpi('riego')" ng-style="{ order: vm.ordenKpi('riego') }" ng-click="vm.abrirKpi('riego')"
+                ng-class="{ abierto: vm.kpiAbierto == 'riego' }" aria-haspopup="dialog" aria-expanded="{{ vm.kpiAbierto == 'riego' }}" title="¿Qué está regando ahora? Estado reportado por los equipos de riego">
+                <span class="tablero-kpi-etiqueta"><i class="material-icons" aria-hidden="true">water_drop</i> Riego</span>
+                <span class="tablero-kpi-valor">{{ vm.datos.kpis.regando }} <small>regando</small></span>
+                <span class="tablero-kpi-estado" ng-class="'estado-' + vm.datos.kpis.estados.riego.nivel">{{ vm.titulo(vm.datos.kpis.estados.riego.texto) }}</span>
                 <span class="tablero-kpi-certeza">Reportado</span>
-            </div>
-            <div class="tablero-kpi" title="Clima: mínima pronosticada de esta noche">
-                <span class="tablero-kpi-etiqueta"><i class="material-icons" aria-hidden="true">ac_unit</i> Mínima esta noche</span>
-                <span class="tablero-kpi-valor kpi-noche">{{ vm.grados(vm.datos.kpis.nocheMin) }}</span>
-                <span class="tablero-kpi-nota" ng-class="{ 'nota-critica': vm.datos.kpis.riesgoHelada }">{{ vm.datos.kpis.riesgoHelada ? 'Riesgo de helada' : vm.datos.kpis.heladaSinRiesgo ? 'Cultivos en reposo' : vm.datos.kpis.nocheMin === null ? 'Sin pronóstico' : 'Sin riesgo de helada' }}</span>
-                <span class="tablero-kpi-certeza">Pronóstico</span>
-            </div>
-            <div class="tablero-kpi" title="Sectores activos (fuera del reposo) con humedad óptima, ponderados por superficie">
-                <span class="tablero-kpi-etiqueta"><i class="material-icons" aria-hidden="true">grass</i> Humedad óptima</span>
-                <span class="tablero-kpi-valor">{{ vm.datos.kpis.humedadOptima === null ? '—' : vm.datos.kpis.humedadOptima + ' %' }}</span>
-                <span class="tablero-kpi-nota">{{ vm.datos.kpis.sectoresActivos ? vm.datos.kpis.sectoresOptimos + ' de ' + vm.datos.kpis.sectoresActivos + ' sectores activos' : (vm.datos.kpis.sectoresEnReposo ? 'Todo en reposo' : 'Sin sensores de suelo') }}</span>
+            </button>
+            <button type="button" class="tablero-kpi" ng-if="vm.kpi('suelo')" ng-style="{ order: vm.ordenKpi('suelo') }" ng-click="vm.abrirKpi('suelo')"
+                ng-class="{ abierto: vm.kpiAbierto == 'suelo' }" aria-haspopup="dialog" aria-expanded="{{ vm.kpiAbierto == 'suelo' }}" title="¿Dónde falta o sobra agua? Lecturas de los sensores de suelo; cada sensor es un sector">
+                <span class="tablero-kpi-etiqueta"><i class="material-icons" aria-hidden="true">grass</i> Suelo</span>
+                <span class="tablero-kpi-valor" ng-if="vm.datos.kpis.sectoresSecos">{{ vm.datos.kpis.sectoresSecos }} <small>{{ vm.datos.kpis.sectoresSecos == 1 ? 'necesita agua' : 'necesitan agua' }}</small></span>
+                <span class="tablero-kpi-valor" ng-if="!vm.datos.kpis.sectoresSecos && vm.datos.kpis.sectoresExceso">{{ vm.datos.kpis.sectoresExceso }} <small>con exceso</small></span>
+                <span class="tablero-kpi-valor" ng-if="!vm.datos.kpis.sectoresSecos && !vm.datos.kpis.sectoresExceso">{{ vm.datos.kpis.sectoresActivos ? 'Bien' : '—' }}</span>
+                <span class="tablero-kpi-estado" ng-class="'estado-' + vm.datos.kpis.estados.suelo.nivel">{{ vm.titulo(vm.datos.kpis.estados.suelo.texto) }}</span>
                 <span class="tablero-kpi-certeza">Medido</span>
-            </div>
-            <div class="tablero-kpi" title="Agua: caudal de los equipos que riegan (configurado en cada equipo) y caudalímetros">
-                <span class="tablero-kpi-etiqueta"><i class="material-icons" aria-hidden="true">waves</i> Consumo de agua</span>
-                <span class="tablero-kpi-valor">{{ vm.datos.kpis.agua.m3h === null ? '—' : vm.miles(vm.datos.kpis.agua.m3h) }} <small ng-if="vm.datos.kpis.agua.m3h !== null">m³/h</small></span>
-                <span class="tablero-kpi-nota">{{ vm.notaAgua() }}</span>
+            </button>
+            <button type="button" class="tablero-kpi" ng-if="vm.kpi('agua')" ng-style="{ order: vm.ordenKpi('agua') }" ng-click="vm.abrirKpi('agua')"
+                ng-class="{ abierto: vm.kpiAbierto == 'agua' }" aria-haspopup="dialog" aria-expanded="{{ vm.kpiAbierto == 'agua' }}" title="¿Cuánta agua estoy usando y alcanza para el cultivo? Horas regando × caudal configurado, comparado con lo que pidió el cultivo en 3 días">
+                <span class="tablero-kpi-etiqueta"><i class="material-icons" aria-hidden="true">waves</i> {{ vm.aguaHoy() ? 'Agua hoy' : 'Agua en uso' }}</span>
+                <!-- REQ-198: el volumen de hoy solo si hay registros que lo midan; si no, el caudal de los equipos regando -->
+                <span class="tablero-kpi-valor" ng-if="vm.aguaHoy()">{{ vm.miles(vm.datos.kpis.aguaDia.hoyM3) }} <small>m³</small></span>
+                <span class="tablero-kpi-valor" ng-if="!vm.aguaHoy()">{{ vm.datos.kpis.agua.m3h === null ? '—' : vm.miles(vm.datos.kpis.agua.m3h) }} <small ng-if="vm.datos.kpis.agua.m3h !== null">m³/h</small></span>
+                <span class="tablero-kpi-estado" ng-class="'estado-' + vm.datos.kpis.estados.agua.nivel">{{ vm.titulo(vm.datos.kpis.estados.agua.texto) }}</span>
                 <span class="tablero-kpi-certeza">{{ vm.datos.kpis.agua.medidos && !vm.datos.kpis.agua.activos ? 'Medido' : 'Estimado' }}</span>
-            </div>
-            <div class="tablero-kpi" title="Riesgo de plagas y enfermedades: avisos de las últimas 48 h (modelo por cultivo y clima)">
-                <span class="tablero-kpi-etiqueta"><i class="material-icons" aria-hidden="true">bug_report</i> Riesgo de plagas</span>
+            </button>
+            <button type="button" class="tablero-kpi" ng-if="vm.kpi('clima')" ng-style="{ order: vm.ordenKpi('clima') }" ng-click="vm.abrirKpi('clima')"
+                ng-class="{ abierto: vm.kpiAbierto == 'clima' }" aria-haspopup="dialog" aria-expanded="{{ vm.kpiAbierto == 'clima' }}" title="¿Hay algún riesgo meteorológico? Helada, calor, lluvia y viento de las próximas 24 h (Open-Meteo)">
+                <span class="tablero-kpi-etiqueta"><i class="material-icons" aria-hidden="true">{{ vm.datos.kpis.clima.icono }}</i> Clima</span>
+                <span class="tablero-kpi-valor kpi-clima" ng-class="'clima-' + vm.datos.kpis.clima.nivel">{{ vm.titulo(vm.datos.kpis.clima.titulo) }}</span>
+                <span class="tablero-kpi-estado" ng-class="'estado-' + vm.datos.kpis.estados.clima.nivel">{{ vm.titulo(vm.datos.kpis.estados.clima.texto) }}</span>
+                <span class="tablero-kpi-certeza">Pronóstico</span>
+            </button>
+            <button type="button" class="tablero-kpi" ng-if="vm.kpi('sanidad')" ng-style="{ order: vm.ordenKpi('sanidad') }" ng-click="vm.abrirKpi('sanidad')"
+                ng-class="{ abierto: vm.kpiAbierto == 'sanidad' }" aria-haspopup="dialog" aria-expanded="{{ vm.kpiAbierto == 'sanidad' }}" title="¿Hay riesgos fitosanitarios? Avisos de plagas y enfermedades de las últimas 48 h">
+                <span class="tablero-kpi-etiqueta"><i class="material-icons" aria-hidden="true">bug_report</i> Sanidad</span>
                 <span class="tablero-kpi-valor" ng-class="'plaga-' + vm.datos.kpis.plagas.nivel">{{ vm.datos.kpis.plagas.texto }}</span>
-                <span class="tablero-kpi-nota">{{ vm.datos.kpis.plagas.nota }}</span>
+                <span class="tablero-kpi-estado" ng-class="'estado-' + vm.datos.kpis.estados.sanidad.nivel">{{ vm.titulo(vm.datos.kpis.estados.sanidad.texto) }}</span>
                 <span class="tablero-kpi-certeza">Modelo</span>
-            </div>
-            <div class="tablero-kpi" title="Acciones de hoy por atender">
-                <span class="tablero-kpi-etiqueta"><i class="material-icons" aria-hidden="true">checklist</i> Pendientes hoy</span>
-                <span class="tablero-kpi-valor">{{ vm.pendientes() }}</span>
-                <span class="tablero-kpi-nota">{{ vm.datos.tocaHoy.length ? 'de ' + vm.datos.tocaHoy.length + ' acciones' : 'Nada pendiente' }}</span>
-                <span class="tablero-kpi-certeza">Tu lista</span>
+            </button>
+        </div>
+        <!-- REQ-199: el detalle del indicador en una ventana modal (abajo no se notaba). Se cierra con la X, tocando fuera o
+             con Escape. -->
+        <div class="tablero-modal-fondo" ng-if="vm.kpiAbierto" ng-click="vm.abrirKpi(null)">
+            <div class="tablero-modal" role="dialog" aria-modal="true" aria-labelledby="tablero-modal-titulo" tabindex="-1"
+                ng-click="$event.stopPropagation()" ng-keydown="$event.key == 'Escape' && vm.abrirKpi(null)">
+                <div class="tablero-kpi-detalle-cabecera">
+                    <b id="tablero-modal-titulo"><i class="material-icons" aria-hidden="true">{{ vm.iconoKpi(vm.kpiAbierto) }}</i> {{ vm.tituloKpi(vm.kpiAbierto) }}</b>
+                    <button type="button" class="tablero-kpi-cerrar" ng-click="vm.abrirKpi(null)" aria-label="Cerrar"><i class="material-icons" aria-hidden="true">close</i></button>
+                </div>
+                <p class="tablero-kpi-estado-modal" ng-class="'estado-' + vm.datos.kpis.estados[vm.kpiAbierto].nivel">{{ vm.titulo(vm.datos.kpis.estados[vm.kpiAbierto].texto) }}</p>
+                <p class="tablero-kpi-explica">{{ vm.explicaKpi(vm.kpiAbierto) }}</p>
+                <p class="tablero-vacio" ng-if="!vm.detalleKpi().length">{{ vm.sinDetalle(vm.kpiAbierto) }}</p>
+                <!-- REQ-200: el detalle en grupos propios de cada indicador (confianza, estado del equipo, zona de humedad...) -->
+                <div class="tablero-kpi-cuerpo">
+                    <div class="tablero-kpi-grupo" ng-repeat="g in vm.detalleKpi() track by $index" ng-class="'grupo-' + g.nivel">
+                        <div class="tablero-kpi-grupo-cabecera" ng-if="!g.mosaico">
+                            <b>{{ g.titulo }} <small ng-if="!g.confianza">({{ g.items.length }})</small></b>
+                            <span ng-if="g.texto">{{ g.texto }}</span>
+                        </div>
+                        <!-- Clima: mosaico de valores -->
+                        <div class="tablero-kpi-mosaico" ng-if="g.mosaico">
+                            <div class="tablero-kpi-tesela" ng-repeat="it in g.items track by $index" ng-class="'estado-' + it.nivel">
+                                <span class="tablero-kpi-tesela-titulo"><i class="material-icons" aria-hidden="true">{{ it.icono }}</i>{{ it.titulo }}</span>
+                                <span class="tablero-kpi-tesela-valor">{{ vm.titulo(it.valor) }}</span>
+                                <span class="tablero-kpi-tesela-texto">{{ it.texto }}</span>
+                            </div>
+                        </div>
+                        <ul class="tablero-kpi-lista" ng-if="!g.mosaico">
+                            <li ng-repeat="it in g.items track by $index" ng-class="'estado-' + it.nivel">
+                                <button type="button" ng-click="it.clave && vm.abrirEquipoDesdeKpi(it.clave)" ng-disabled="!it.clave">
+                                    <span class="tablero-kpi-lista-punto" aria-hidden="true"></span>
+                                    <span class="tablero-kpi-lista-texto"><b>{{ it.titulo }}</b><span>{{ vm.titulo(it.texto) }}</span>
+                                        <span class="tablero-kpi-barra" ng-if="g.barras && it.barra !== undefined" aria-hidden="true"><i ng-style="{ width: it.barra + '%' }"></i><em></em></span>
+                                    </span>
+                                    <i class="material-icons" aria-hidden="true" ng-if="it.clave">chevron_right</i>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <button type="button" class="tablero-sugerencia-boton" ng-if="vm.kpiAbierto == 'sanidad'" ng-click="vm.abrirKpi(null); vm.alAbrirNotificaciones()">Ver avisos →</button>
             </div>
         </div>
     </section>
 
     <div class="tablero-columnas">
         <div class="tablero-columna">
-            <!-- 3. Que atender primero: por impacto, maximo 5 visibles (confirmaciones agrupadas) -->
-            <section class="tablero-seccion" ng-if="vm.muestra('atiende') && vm.avisos().length" aria-label="Qué atender primero">
-                <h3 class="tablero-titulo">Qué atender primero <small ng-if="vm.avisos().length > 1">({{ vm.avisos().length }})</small></h3>
-                <button type="button" class="tablero-aviso" ng-repeat="a in vm.avisos() | limitTo: vm.limite() track by $index"
-                    ng-class="'nivel-' + a.nivel" ng-click="vm.abrir(a)">
-                    <span class="tablero-aviso-titulo">{{ vm.titulo(a.titulo) }}</span>
-                    <span class="tablero-aviso-detalle">{{ a.detalle }} <span class="tablero-aviso-ir">· {{ a.clave ? 'Ver equipo' : a.tipo == 'helada' ? 'Ver avisos' : 'Ver equipos' }} →</span></span>
+            <!-- 3. Requiere tu atención (REQ-193): una sola lista por impacto (antes eran dos: avisos y acciones del
+                 dia); cada aviso con su accion, que se marca como hecha en este dispositivo (se reinicia cada dia) -->
+            <section class="tablero-seccion" ng-if="vm.muestra('atiende') && vm.avisos().length" aria-label="Requiere tu atención">
+<button type="button" class="tablero-plegable" ng-click="vm.alternarSeccion('atiende')" aria-expanded="{{ vm.abierta('atiende') }}">
+                    <span class="tablero-titulo">Requiere tu atención <small>({{ vm.porHacer() }} por hacer)</small></span>
+                    <i class="material-icons" aria-hidden="true">{{ vm.abierta('atiende') ? 'expand_less' : 'expand_more' }}</i>
                 </button>
+                <div class="tablero-plegable-cuerpo" ng-if="vm.abierta('atiende')">
+                <div class="tablero-aviso" ng-repeat="a in vm.avisos() | limitTo: vm.limite() track by $index"
+                    ng-class="['nivel-' + a.nivel, { hecho: vm.hecho(a) }]">
+                    <label class="tablero-aviso-marca" ng-if="a.id">
+                        <input type="checkbox" ng-checked="vm.hecho(a)" ng-click="vm.marcar(a)" aria-label="Hecho: {{ a.accion }}">
+                    </label>
+                    <button type="button" class="tablero-aviso-cuerpo" ng-click="vm.abrir(a)">
+                        <span class="tablero-aviso-titulo">{{ vm.titulo(a.titulo) }}</span>
+                        <span class="tablero-aviso-accion" ng-if="a.accion">→ {{ vm.titulo(a.accion) }}</span>
+                        <span class="tablero-aviso-detalle">{{ a.detalle }} <span class="tablero-aviso-ir">· {{ a.clave ? 'Ver equipo' : a.tipo == 'helada' ? 'Ver avisos' : 'Ver equipos' }} →</span></span>
+                    </button>
+                </div>
                 <button type="button" class="tablero-mas" ng-if="vm.avisos().length > 5" ng-click="vm.verTodos = !vm.verTodos">
                     {{ vm.verTodos ? 'Ver menos' : 'Ver los ' + (vm.avisos().length - 5) + ' restantes' }}
                 </button>
+                </div>
             </section>
 
-            <!-- 5. Lo que toca hoy: lista de verificacion (se marca en este dispositivo y se reinicia cada dia) -->
-            <section class="tablero-seccion" ng-if="vm.muestra('toca') && vm.datos.tocaHoy.length" aria-label="Lo que toca hoy">
-                <h3 class="tablero-titulo">Lo que toca hoy</h3>
-                <ul class="tablero-toca">
-                    <li ng-repeat="i in vm.datos.tocaHoy track by i.id" ng-class="{ hecho: vm.hecho(i) }">
-                        <label class="tablero-toca-marca">
-                            <input type="checkbox" ng-checked="vm.hecho(i)" ng-click="vm.marcar(i)" aria-label="Hecho: {{ i.texto }}">
-                            <span class="tablero-toca-texto"><i class="material-icons" aria-hidden="true" ng-class="'nivel-' + i.nivel">{{ i.icono }}</i>{{ vm.titulo(i.texto) }}</span>
-                        </label>
-                        <button type="button" class="tablero-toca-ir" ng-if="i.clave" ng-click="vm.alAbrirEquipo({ $clave: i.clave })" aria-label="Abrir el equipo">
-                            <i class="material-icons" aria-hidden="true">chevron_right</i>
-                        </button>
-                    </li>
-                </ul>
-            </section>
-
-            <!-- 6. Sugerencias del dia: maximo 3, ligadas a datos (REQ-115) -->
-            <section class="tablero-seccion" ng-if="vm.muestra('sugerencias') && vm.datos.sugerencias.length" aria-label="Sugerencias del día">
-                <h3 class="tablero-titulo">Sugerencias del día</h3>
-                <div class="tablero-sugerencias">
+            <!-- 6. Decisiones de hoy (REQ-195): una por parcela. Con sensor manda la medicion; sin sensor, el modelo
+                 (satelite, fase, epoca y clima). Cada una: que hacer, cuando, cuanto, evidencias por fuente y confianza.
+                 Las sugerencias (REQ-115) completan abajo. -->
+            <section class="tablero-seccion" ng-if="vm.muestra('sugerencias') && (vm.decisionesTotal() || vm.datos.sugerencias.length)" aria-label="Decisiones de hoy">
+<button type="button" class="tablero-plegable" ng-click="vm.alternarSeccion('decisiones')" aria-expanded="{{ vm.abierta('decisiones') }}">
+                    <span class="tablero-titulo">Decisiones de hoy</span>
+                    <i class="material-icons" aria-hidden="true">{{ vm.abierta('decisiones') ? 'expand_less' : 'expand_more' }}</i>
+                </button>
+                <div class="tablero-plegable-cuerpo" ng-if="vm.abierta('decisiones')">
+                <!-- REQ-204: etiquetas de urgencia; solo se ven las de la etiqueta elegida (por defecto la mas urgente con parcelas) -->
+                <div class="tablero-etiquetas" role="tablist" aria-label="Urgencia de las decisiones" ng-if="vm.decisionesTotal()">
+                    <button type="button" role="tab" class="tablero-etiqueta" ng-repeat="n in vm.URGENCIAS track by n"
+                        ng-class="['urgencia-' + n, { activa: vm.urgenciaElegida() == n }]" aria-selected="{{ vm.urgenciaElegida() == n }}" ng-click="vm.elegirUrgencia(n)">
+                        Urgencia {{ n }} <b>{{ vm.porUrgencia(n) }}</b>
+                    </button>
+                </div>
+                <p class="tablero-vacio" ng-if="vm.decisionesTotal() && !vm.decisionesVisibles().length">No hay decisiones de urgencia {{ vm.urgenciaElegida() }}.</p>
+                <!-- REQ-201: todas las decisiones en un cuadro de alto fijo con desplazamiento -->
+                <div class="tablero-lista-fija" ng-if="vm.decisionesVisibles().length">
+                <div class="tablero-decision" ng-repeat="d in vm.decisionesVisibles() track by d.id" ng-class="'nivel-' + vm.nivelDecision(d)">
+                    <!-- REQ-196: cultivo y equipo (sin el alias del sensor); en redes, cuantos sensores respaldan la decision -->
+                    <span class="tablero-decision-donde">{{ d.cultivo }} · {{ d.tipo == 'sensor' ? d.equipo.nombre : d.nombre }}<span ng-if="d.sensores > 1"> · {{ d.sensores }} sensores</span></span>
+                    <span class="tablero-decision-accion">{{ d.accion }}<span class="tablero-decision-lamina" ng-if="d.lamina"> · ~{{ d.lamina }} mm</span></span>
+                    <span class="tablero-decision-cuando" ng-if="d.cuando">{{ d.cuando }}</span>
+                    <span class="tablero-decision-nota" ng-repeat="n in d.notas track by $index">→ {{ n }}</span>
+                    <ul class="tablero-decision-evidencias">
+                        <li ng-repeat="e in d.evidencias track by $index"><i class="material-icons" aria-hidden="true">{{ vm.iconoFuente(e.fuente) }}</i><b>{{ e.fuente }}</b> {{ e.texto }}</li>
+                    </ul>
+                    <span class="tablero-decision-pie">
+                        <span class="tablero-decision-confianza" ng-class="'confianza-' + d.confianza" title="Alta: medición del sensor. Media: modelo con fase o satélite. Baja: modelo con pocos datos.">Confianza {{ d.confianza }}</span>
+                        <button type="button" class="tablero-sugerencia-boton" ng-if="d.equipo && d.equipo.clave" ng-click="vm.alAbrirEquipo({ $clave: d.equipo.clave })">Ver equipo →</button>
+                    </span>
+                </div>
+                </div>
+                <div class="tablero-sugerencias" ng-if="vm.datos.sugerencias.length">
                     <div class="tablero-sugerencia" ng-repeat="s in vm.datos.sugerencias track by $index">
                         <span class="tablero-sugerencia-icono"><i class="material-icons" aria-hidden="true">{{ s.icono }}</i></span>
                         <span class="tablero-sugerencia-texto">
@@ -145,16 +222,23 @@
                         </span>
                     </div>
                 </div>
+                </div>
             </section>
         </div>
 
         <div class="tablero-columna">
             <!-- 4. Mis cultivos: por prioridad y superficie, sin cortar textos -->
             <section class="tablero-seccion" ng-if="vm.muestra('cultivos') && vm.datos.cultivos.length" aria-label="Mis cultivos">
-                <h3 class="tablero-titulo">Mis cultivos</h3>
-                <div class="tablero-cultivos">
+<button type="button" class="tablero-plegable" ng-click="vm.alternarSeccion('cultivos')" aria-expanded="{{ vm.abierta('cultivos') }}">
+                    <span class="tablero-titulo">Mis cultivos <small>({{ vm.datos.cultivos.length }})</small></span>
+                    <i class="material-icons" aria-hidden="true">{{ vm.abierta('cultivos') ? 'expand_less' : 'expand_more' }}</i>
+                </button>
+                <div class="tablero-plegable-cuerpo" ng-if="vm.abierta('cultivos')">
+                <!-- REQ-193: primero los que piden atencion; los demas con "Ver todos" -->
+                <!-- REQ-201: todos los cultivos en un cuadro con desplazamiento; franja de color por estado -->
+                <div class="tablero-cultivos tablero-lista-fija">
                     <!-- REQ-138: el equipo donde esta el cultivo y su estado; la fila abre ese equipo -->
-                    <button type="button" class="tablero-cultivo" ng-repeat="c in vm.datos.cultivos track by c.clave"
+                    <button type="button" class="tablero-cultivo" ng-repeat="c in vm.cultivosVisibles() track by c.clave" ng-class="'franja-' + c.franja"
                         ng-click="c.equipo && vm.alAbrirEquipo({ $clave: c.equipo.clave })" ng-disabled="!c.equipo">
                         <span class="tablero-cultivo-cabecera">
                             <span class="tablero-cultivo-nombre">{{ c.nombre }}</span>
@@ -163,25 +247,29 @@
                         <span class="tablero-cultivo-barra" ng-if="vm.barra(c)" aria-hidden="true"><i ng-style="{ width: vm.barra(c) + '%' }"></i></span>
                         <span class="tablero-cultivo-dato" ng-if="c.fase">{{ c.fase }}</span>
                         <span class="tablero-cultivo-estado" ng-if="c.estado != 'sin-dato' || !c.equipo" ng-class="'cultivo-' + c.estado">
-                            <i class="material-icons" aria-hidden="true">{{ c.estado == 'helada' ? 'ac_unit' : c.estado == 'seco' ? 'opacity' : c.estado == 'adecuado' ? 'check' : c.estado == 'reposo' ? 'bedtime' : 'remove' }}</i>
-                            {{ c.texto }}
+                            <i class="material-icons" aria-hidden="true">{{ c.estado == 'helada' ? 'ac_unit' : c.estado == 'seco' ? 'opacity' : c.estado == 'exceso' ? 'water' : c.estado == 'adecuado' ? 'check' : c.estado == 'reposo' ? 'bedtime' : 'remove' }}</i>
+                            {{ (c.estado == 'adecuado' || c.estado == 'seco' || c.estado == 'exceso') ? 'Suelo: ' : '' }}{{ c.texto }}
                         </span>
-                        <span class="tablero-cultivo-equipo" ng-if="c.equipo" ng-class="'equipo-' + c.equipo.nivel">
-                            <span class="tablero-cultivo-punto" aria-hidden="true"></span>
-                            <span class="tablero-cultivo-equipo-texto">{{ c.equipo.nombre }}{{ c.equipo.linea ? ' · ' + c.equipo.linea : '' }}</span>
+                        <!-- REQ-203: lo que pide atencion de este cultivo (recomendacion, vigor, incidencias de sus equipos) -->
+                        <span class="tablero-cultivo-motivo" ng-repeat="m in c.motivos track by $index"><i class="material-icons" aria-hidden="true">{{ m.icono }}</i>{{ vm.titulo(m.texto) }}</span>
+                        <!-- REQ-203: el equipo con un icono de su estado (antes un punto que se confundia con la franja) -->
+                        <span class="tablero-cultivo-equipo" ng-if="c.equipo" ng-class="'equipo-' + c.equipo.nivel" title="Estado del equipo">
+                            <i class="material-icons tablero-cultivo-equipo-icono" aria-hidden="true">{{ vm.iconoEquipo(c.equipo.nivel) }}</i>
+                            <span class="tablero-cultivo-equipo-texto">Equipo: {{ c.equipo.nombre }}{{ c.equipo.linea ? ' · ' + c.equipo.linea : '' }}</span>
                             <span class="tablero-cultivo-mas" ng-if="c.otrosEquipos">+{{ c.otrosEquipos }}</span>
                         </span>
                     </button>
+                </div>
                 </div>
             </section>
 
             <!-- REQ-160: configuracion pendiente (mantenimiento de la app), aparte del rescate de hoy -->
             <section class="tablero-seccion" ng-if="vm.muestra('config') && vm.datos.configuracion.length" aria-label="Configuración pendiente">
-                <button type="button" class="tablero-plegable" ng-click="vm.verConfig = !vm.verConfig" ng-disabled="vm.enfoque == 'admin'" aria-expanded="{{ vm.configAbierta() }}">
+<button type="button" class="tablero-plegable" ng-click="vm.alternarSeccion('config')" aria-expanded="{{ vm.abierta('config') }}">
                     <span class="tablero-titulo">Configuración pendiente <small>({{ vm.datos.configuracion.length }})</small></span>
-                    <i class="material-icons" aria-hidden="true" ng-if="vm.enfoque != 'admin'">{{ vm.verConfig ? 'expand_less' : 'expand_more' }}</i>
+                    <i class="material-icons" aria-hidden="true">{{ vm.abierta('config') ? 'expand_less' : 'expand_more' }}</i>
                 </button>
-                <div class="tablero-sugerencias tablero-config" ng-if="vm.configAbierta()">
+                <div class="tablero-sugerencias tablero-config tablero-plegable-cuerpo" ng-if="vm.abierta('config')">
                     <div class="tablero-sugerencia" ng-repeat="s in vm.datos.configuracion track by $index">
                         <span class="tablero-sugerencia-icono"><i class="material-icons" aria-hidden="true">{{ s.icono }}</i></span>
                         <span class="tablero-sugerencia-texto">
@@ -195,11 +283,11 @@
 
             <!-- Actividad de hoy (antes "Hoy"): plegada; el detalle esta en Notificaciones -->
             <section class="tablero-seccion" ng-if="vm.muestra('actividad')" aria-label="Actividad de hoy">
-                <button type="button" class="tablero-plegable" ng-click="vm.verActividad = !vm.verActividad" aria-expanded="{{ vm.verActividad }}">
+<button type="button" class="tablero-plegable" ng-click="vm.alternarSeccion('actividad')" aria-expanded="{{ vm.abierta('actividad') }}">
                     <span class="tablero-titulo">Actividad de hoy <small ng-if="vm.hoy.length">({{ vm.hoy.length }})</small></span>
-                    <i class="material-icons" aria-hidden="true">{{ vm.verActividad ? 'expand_less' : 'expand_more' }}</i>
+                    <i class="material-icons" aria-hidden="true">{{ vm.abierta('actividad') ? 'expand_less' : 'expand_more' }}</i>
                 </button>
-                <div ng-if="vm.verActividad">
+                <div class="tablero-plegable-cuerpo" ng-if="vm.abierta('actividad')">
                     <p class="tablero-vacio" ng-if="!vm.hoy.length">Sin novedades por ahora. Aquí verás los cambios de tus equipos durante el día.</p>
                     <ol class="tablero-hoy" ng-if="vm.hoy.length">
                         <li ng-repeat="e in vm.hoy track by $index" ng-class="'nivel-' + e.nivel">

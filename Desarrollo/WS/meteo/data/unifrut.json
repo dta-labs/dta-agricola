@@ -1,0 +1,221 @@
+[
+  {
+    "id": "_bac",
+    "name": "Bachíniva, Chih",
+    "region": "BACHINIVA",
+    "latitude": 28.775066,
+    "longitude": -107.246478,
+    "altitude": 1998
+  },
+  {
+    "id": "_ojo",
+    "name": "El Ojo",
+    "region": "BACHINIVA",
+    "latitude": 28.988626,
+    "longitude": -107.399887
+  },
+  {
+    "id": "_lva",
+    "name": "Las Varas",
+    "region": "BACHINIVA",
+    "latitude": 28.878828,
+    "longitude": -107.238432,
+    "altitude": 2038
+  },
+  {
+    "id": "_bvt",
+    "name": "Buena Vista",
+    "region": "CARICHI",
+    "latitude": 28.065187,
+    "longitude": -106.953283
+  },
+  {
+    "id": "_101",
+    "name": "Campo 101",
+    "region": "CUAUHTEMOC",
+    "latitude": 28.785487,
+    "longitude": -107.0058,
+    "altitude": 2021
+  },
+  {
+    "id": "_rub",
+    "name": "Col. Álvaro Obregón",
+    "region": "CUAUHTEMOC",
+    "latitude": 28.765722,
+    "longitude": -106.917662,
+    "altitude": 2034
+  },
+  {
+    "id": "_hbu",
+    "name": "Hacienda de Bustillos",
+    "region": "CUAUHTEMOC",
+    "latitude": 28.495174,
+    "longitude": -106.661162
+  },
+  {
+    "id": "_lno",
+    "name": "La Noria",
+    "region": "CUAUHTEMOC",
+    "latitude": 28.446138,
+    "longitude": -106.560364
+  },
+  {
+    "id": "_qtl",
+    "name": "Quinta Lupita",
+    "region": "CUAUHTEMOC",
+    "latitude": 28.444819,
+    "longitude": -106.87776,
+    "altitude": 2029
+  },
+  {
+    "id": "_yam",
+    "name": "San José de la Herradura",
+    "region": "CUAUHTEMOC",
+    "latitude": 28.432555,
+    "longitude": -107.021229,
+    "altitude": 2198
+  },
+  {
+    "id": "_zdr",
+    "name": "Zona Dorada",
+    "region": "CUAUHTEMOC",
+    "latitude": 28.413292,
+    "longitude": -106.828192,
+    "altitude": 2038
+  },
+  {
+    "id": "_bas",
+    "name": "Basuchil",
+    "region": "GUERRERO",
+    "latitude": 28.525962,
+    "longitude": -107.395839
+  },
+  {
+    "id": "_ros",
+    "name": "El Rosario",
+    "region": "GUERRERO",
+    "latitude": 28.453894,
+    "longitude": -107.226399,
+    "altitude": 2136
+  },
+  {
+    "id": "_gue",
+    "name": "Guerrero",
+    "region": "GUERRERO",
+    "latitude": 28.546587,
+    "longitude": -107.473239
+  },
+  {
+    "id": "_lju",
+    "name": "La Junta",
+    "region": "GUERRERO",
+    "latitude": 28.46602,
+    "longitude": -107.318928,
+    "altitude": 2098
+  },
+  {
+    "id": "_mrc",
+    "name": "Mesa Rancho Colorado",
+    "region": "GUERRERO",
+    "latitude": 28.60845,
+    "longitude": -107.542679,
+    "altitude": 2049
+  },
+  {
+    "id": "_por",
+    "name": "Pascual Orozco",
+    "region": "GUERRERO",
+    "latitude": 28.594343,
+    "longitude": -107.42873,
+    "altitude": 2106
+  },
+  {
+    "id": "_rsa",
+    "name": "Ranchos de Santiago",
+    "region": "GUERRERO",
+    "latitude": 28.372151,
+    "longitude": -107.246289
+  },
+  {
+    "id": "_her",
+    "name": "Tonachi",
+    "region": "GUERRERO",
+    "latitude": 28.388655,
+    "longitude": -107.524454,
+    "altitude": 2144
+  },
+  {
+    "id": "_cho",
+    "name": "Chopeque",
+    "region": "CUSIHUIRIACHI",
+    "latitude": 28.263053,
+    "longitude": -107.160844
+  },
+  {
+    "id": "_lac",
+    "name": "La Capilla",
+    "region": "CUSIHUIRIACHI",
+    "latitude": 28.125863,
+    "longitude": -106.936902,
+    "altitude": 2122
+  },
+  {
+    "id": "_lmo",
+    "name": "La Morenita",
+    "region": "CUSIHUIRIACHI",
+    "latitude": 28.290614,
+    "longitude": -106.974607
+  },
+  {
+    "id": "_oso",
+    "name": "El Oso",
+    "region": "NAMIQUIPA",
+    "latitude": 29.162548,
+    "longitude": -107.291774
+  },
+  {
+    "id": "_fac",
+    "name": "FACIATEC",
+    "region": "NAMIQUIPA",
+    "latitude": 28.95657,
+    "longitude": -107.541209
+  },
+  {
+    "id": "_lbr",
+    "name": "La Brecha \"Felipe Angeles\"",
+    "region": "NAMIQUIPA",
+    "latitude": 29.113241,
+    "longitude": -107.435031
+  },
+  {
+    "id": "_lcr",
+    "name": "Las Cruces",
+    "region": "NAMIQUIPA",
+    "latitude": 29.412483,
+    "longitude": -107.393557,
+    "altitude": 1881
+  },
+  {
+    "id": "_nal",
+    "name": "Namiquipa Alto \"El Terrero\"",
+    "region": "NAMIQUIPA",
+    "latitude": 29.183503,
+    "longitude": -107.376996,
+    "altitude": 1894
+  },
+  {
+    "id": "_lal",
+    "name": "Namiquipa Bajo \"El Molino\"",
+    "region": "NAMIQUIPA",
+    "latitude": 29.20442,
+    "longitude": -107.411685,
+    "altitude": 1860
+  },
+  {
+    "id": "_osm",
+    "name": "Óscar Soto Maynez",
+    "region": "NAMIQUIPA",
+    "latitude": 29.037127,
+    "longitude": -107.50185
+  }
+]

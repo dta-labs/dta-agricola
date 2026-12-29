@@ -92,6 +92,8 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     
     $scope.selectedWindow = 'intro';
     $scope.systems = {};
+    // REQ-186: WS/v8 guarda registros versión 8 (un arreglo por sensor); se convierten al formato anterior al leerlos
+    const logsV8 = (clave, snapshot) => __modulo("registro").envolverSnapshot(snapshot, ($scope.systems[clave] || {}).type);
     // $scope.systemsFails = {};
     $scope.showMore = false;
     // $scope.statisticSelectedSystem = {};
@@ -157,19 +159,25 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     // sensores. Fuente: Firebase /stations (requiere sesion); mientras tanto, o si no se puede leer, el respaldo
     // assets/data/estaciones.json.
     let catalogoEstaciones = [];
+    let respaldoEstaciones = [];   // REQ-182: assets/data/estaciones.json, con las coordenadas de UNIFRUT REM
     let estacionesDeFirebase = false;
     let leyendoEstaciones = false;
     const usarCatalogoEstaciones = lista => {
-        catalogoEstaciones = lista;
+        // REQ-182: si /stations no trae coordenadas, se toman del respaldo (para ver las estaciones en el mapa)
+        catalogoEstaciones = __modulo("estaciones").completarCoordenadas(lista, respaldoEstaciones);
+        if (typeof dibujarEstaciones === "function") dibujarEstaciones();
         const sistema = $scope.actualSystem;
         if (sistema && sistema.type == "Sensor") {
             sistema.station = __modulo("estaciones").normalizar(sistema.station, catalogoEstaciones);
         }
         $scope.$evalAsync();
     };
-    fetch("./assets/data/estaciones.json?v=26.11.21.001")
+    fetch("./assets/data/estaciones.json?v=26.12.21.001")
         .then(r => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)))
-        .then(lista => { if (!estacionesDeFirebase) usarCatalogoEstaciones(Array.isArray(lista) ? lista : []); })
+        .then(lista => {
+            respaldoEstaciones = Array.isArray(lista) ? lista : [];
+            usarCatalogoEstaciones(estacionesDeFirebase ? catalogoEstaciones : respaldoEstaciones);
+        })
         .catch(error => console.warn("[estaciones] no se pudo cargar el catalogo de respaldo:", error));
     const cargarEstaciones = () => {
         if (estacionesDeFirebase || leyendoEstaciones) return;
@@ -344,10 +352,10 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         }
         const satelite = __modulo("satelite");
         const geo = __modulo("geo");
-        // REQ-157: areas de todos los equipos del usuario (pivotes, redes de sensores y estacionarios)...
-        const areas = satelite.areasDelUsuario($scope.systems, geo.normalizarPoligono, geo.esPoligonoValido, geo.esCoordenadaValida);
+        // REQ-196: solo las areas del equipo seleccionado (antes, REQ-157, las de todos los equipos del usuario)...
+        const areas = satelite.areasDelEquipo($scope.actualSystem, geo.normalizarPoligono, geo.esPoligonoValido, geo.esCoordenadaValida);
         if (!areas.length) {
-            if (window.M && M.toast) M.toast({ html: "Aún no hay pivotes ni parcelas marcadas en el mapa." });
+            if (window.M && M.toast) M.toast({ html: "Este equipo aún no tiene parcelas dibujadas en el mapa." });
             return false;
         }
         const contenedor = map.getContainer();
@@ -570,6 +578,11 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     // REQ-165: correo del usuario cuyos datos se cargaron en esta pagina. Si entra OTRO (alta de cuenta nueva, o salir
     // y entrar con otra cuenta), se recarga la app: equipos, perfil, bandeja y escuchas eran del anterior.
     let correoCargadoEnEstaPagina = null;
+    // REQ-177: clave del equipo recien creado, para abrirlo despues de recargar
+    const ABRIR_TRAS_ALTA = "dta-abrir-tras-alta";
+    const equipoPorAbrirTrasAlta = () => {
+        try { return sessionStorage.getItem(ABRIR_TRAS_ALTA); } catch (error) { return null; }
+    };
     const avisoTrasAlta = () => {
         let texto = null;
         try { texto = sessionStorage.getItem("dta-aviso-tras-alta"); sessionStorage.removeItem("dta-aviso-tras-alta"); } catch (error) { /* sin sessionStorage */ }
@@ -749,7 +762,8 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
 
     const listenLatestSystemLog = (locationKey, logDirectory) => {
         // REQ-013: el servicio no re-suscribe si la ruta no cambio.
-        __equipos().escucharUltimoLog(locationKey, logDirectory, logs => {
+        __equipos().escucharUltimoLog(locationKey, logDirectory, crudo => {
+            const logs = logsV8(locationKey, crudo);   // REQ-186
             if (!logs.val() || !$scope.systems[locationKey]) return;
             processSystemLogSnapshot(locationKey, logs, false);
         }, error => {
@@ -790,10 +804,23 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     loadSystems = () => {
         if (!$scope.authUser) return;
         const usuario = $scope.userLocations[convertDotToDash($scope.authUser.email)];
-        const userSystems = usuario && usuario.systems;
+        // REQ-180: administrador y desarrollador (profile.role) ven todos los equipos sin estar vinculados
+        if (__modulo("roles").accedeATodos(usuario && usuario.profile)) {
+            listarTodosLosSistemas()
+                .then(claves => cargarEquipos(claves))   // cargarEquipos hace su propio $apply
+                .catch(error => {
+                    console.error("[roles] no se pudo obtener la lista de equipos:", error);
+                    cargarEquipos(Object.keys((usuario && usuario.systems) || {}));
+                });
+            return;
+        }
+        cargarEquipos(Object.keys((usuario && usuario.systems) || {}));
+    }
+
+    const cargarEquipos = (claves) => {
         // REQ-115: bienvenida en el resumen. REQ-168: tambien con la lista de equipos vacia (antes, {} contaba como
         // "con equipos" y se veia el resumen en cero)
-        if (!userSystems || !Object.keys(userSystems).length) { $scope.systems = []; $scope.sinEquipos = true; pantallaDeInicio("listo"); return; }
+        if (!claves || !claves.length) { $scope.systems = []; $scope.sinEquipos = true; pantallaDeInicio("listo"); return; }
         $scope.sinEquipos = false;
         // REQ-168: si ninguno de sus equipos llega (borrados o sin permiso), es como no tener equipos
         clearTimeout(esperaDeEquipos);
@@ -802,10 +829,17 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         }, ESPERA_DE_EQUIPOS_MS);
 
         // REQ-013: el servicio sostiene las suscripciones; aqui se hace el trabajo de vista.
-        __equipos().cargar(Object.keys(userSystems), {
+        __equipos().cargar(claves, {
             alCambiarSistema: (sistema, locationKey) => {
                 pantallaDeInicio("listo");   // REQ-105: ya hay equipos que mostrar
+                // REQ-179: equipo eliminado (oculto): fuera de la app para todos sus usuarios
+                if (__modulo("equipos").estaOculto(sistema) && !__modulo("roles").veEliminados(rolEnSistema(locationKey))) {   // REQ-180
+                    quitarEquipoDeLaVista(locationKey);
+                    $scope.$evalAsync();
+                    return;
+                }
                 pedirPronostico();           // REQ-114: minima de la noche para el resumen
+                pedirRegistrosDeRiego(sistema, locationKey);   // REQ-194: agua aplicada hoy y ayer
                 // REQ-081: los ajustes llegan SIN el log (va en otra ruta). Sin esto, cualquier cambio de ajustes
                 // (p. ej. guardar la vista mapa/mosaico, REQ-078) dejaba el sistema sin lecturas y el mapa en gris.
                 const anterior = $scope.systems[locationKey];
@@ -818,6 +852,10 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
                 $scope.loadSystemLog(locationKey, 1, `/${dir}`);
                 listenLatestSystemLog(locationKey, dir);
                 if ($scope.actualSystem && locationKey === $scope.actualSystem.key) {
+                    $scope.selectSystem(sistema, true);
+                } else if (equipoPorAbrirTrasAlta() === locationKey) {
+                    // REQ-177: el equipo recien creado se abre solo (y, sin sensores, pide el primero)
+                    try { sessionStorage.removeItem(ABRIR_TRAS_ALTA); } catch (error) { /* sin sessionStorage */ }
                     $scope.selectSystem(sistema);
                 }
                 $scope.$evalAsync();
@@ -843,7 +881,8 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         const consulta = dateRange
             ? __repo().leerLogsPorRango(locationKey, set, dateRange.start, dateRange.end)
             : __repo().leerLogs(locationKey, set, registers);
-        return consulta.then(logs => {
+        return consulta.then(crudo => {
+            const logs = logsV8(locationKey, crudo);   // REQ-186: registros versión 8 al formato que usa la app
             // Una respuesta de un periodo anterior no debe reemplazar la ultima
             // seleccion del usuario si hizo clic de nuevo antes de que terminara.
             if (requestId !== latestLogRequestBySystem[locationKey]) return;
@@ -910,6 +949,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     processingAlerts = (locationKey) => {
         const sistema = $scope.systems[locationKey];
         if (!sistema || !sistema.log) return;
+        if (!avisosPermitidos(locationKey)) return;   // REQ-181
 
         // REQ-013: el servicio decide y deduplica; aqui solo se muestran los efectos.
         // REQ-101: sin avisos emergentes (al iniciar llegaban todos a la vez): cada alarma va a la bandeja de
@@ -1005,8 +1045,10 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
 
     let periodoCargado = null;   // REQ-132 (ver abrirSensorDelHistorial)
 
-    $scope.selectSystem = (system) => {
+    $scope.selectSystem = (system, desdeActualizacion = false) => {
+        if (!desdeActualizacion && $scope.ajustes) { $scope.ajustes.bloqueados = true; ajustesAntesDeEditar = null; }   // REQ-179
         setDeviceData(system);
+        $timeout(() => marcarEquipoSeleccionado(), 0);   // REQ-189
         setActualSystemPlans();
         $scope.actualizarListaCultivos();
         let dir = "/" + __modulo("equipos").carpetaDeLogs(system.type);
@@ -1026,11 +1068,75 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         hideTheSpinner();
         $scope.showWindow('sistema');
         updateCompass();
-        initializeSystemMap($scope.actualSystem);
+        try {
+            initializeSystemMap($scope.actualSystem);
+        } catch (error) {
+            // REQ-176: un equipo con datos incompletos no debe dejar a medias la vista (clima, datos del tipo, redes)
+            console.error("[mapa] no se pudo dibujar el equipo:", error);
+        }
         getMetorologicalData($scope.actualSystem.key);
         setDeviceSpecificData();
         $scope.getSensorNetworks();
+        // REQ-177: al abrir (no en cada actualizacion de datos, que reiniciaria el asistente) un equipo sin sensores
+        if (!desdeActualizacion) ofrecerPrimerSensor();
     }
+
+    // REQ-177: red de sensores, nevera o invernadero sin sensores: se abre solo el asistente "Agregar sensor"
+    // REQ-180: rol del usuario en un equipo (users/{email}/systems/{equipo}); "" si aun no se cargo
+    const rolEnSistema = (clave) => {
+        const correo = $scope.authUser && $scope.authUser.email ? convertDotToDash($scope.authUser.email) : null;
+        const ubicaciones = correo && $scope.userLocations && $scope.userLocations[correo];
+        const enEquipo = (ubicaciones && ubicaciones.systems && clave && ubicaciones.systems[clave]) || "";
+        // el rol global del perfil (administrador / desarrollador) vale en todos los equipos
+        return reglasRoles().rolEfectivo(enEquipo, reglasRoles().rolGlobal(ubicaciones && ubicaciones.profile));
+    };
+    const rolEnEquipoActual = () => rolEnSistema($scope.actualSystem && $scope.actualSystem.key);
+    const reglasRoles = () => __modulo("roles");
+    // REQ-180: permisos en el equipo abierto: "gestionar" (usuarios, ajustes, eliminar), "operar" (actuar), "eliminar"
+    $scope.puede = (accion) => {
+        const rol = rolEnEquipoActual();
+        if (accion === "gestionar") return reglasRoles().puedeGestionar(rol);
+        if (accion === "operar") return reglasRoles().puedeOperar(rol);
+        if (accion === "eliminar") return reglasRoles().puedeEliminarEquipo(rol);
+        return false;
+    };
+    $scope.nombreRol = (rol) => reglasRoles().nombre(rol);
+    // Ventana Usuarios: sin administradores ni desarrolladores (nadie los ve ni los puede quitar)
+    $scope.usuariosVisibles = (clave) => reglasRoles().usuariosVisibles($scope.users && $scope.users[clave]);
+    $scope.esEquipoEliminado = (sistema) => __modulo("equipos").estaOculto(sistema);
+    // Observador y tecnico: sin capacidad de accion. Se avisa (una vez cada pocos segundos) y se deshace lo cambiado.
+    let ultimoAvisoSinPermiso = 0;
+    const bloquearSiNoPuedeOperar = (clave) => {
+        const rol = rolEnSistema(clave);
+        if (reglasRoles().puedeOperar(rol)) return false;
+        if (Date.now() - ultimoAvisoSinPermiso > 4000 && window.M && M.toast) {
+            M.toast({ html: "Tu rol (" + reglasRoles().nombre(rol) + ") solo permite consultar este equipo." });
+            ultimoAvisoSinPermiso = Date.now();
+        }
+        // se deshace lo cambiado en pantalla con lo que esta guardado
+        Promise.resolve().then(() => __repo().leerSettingsSistema(clave)).then(snapshot => {
+            const valor = snapshot && typeof snapshot.val === "function" ? snapshot.val() : snapshot;
+            const sistema = __modulo("equipos").normalizarSistema(valor, clave);
+            if (!sistema) return;
+            const anterior = $scope.systems && $scope.systems[clave];
+            if (anterior && anterior.log && !sistema.log) sistema.log = anterior.log;
+            $scope.$evalAsync(() => {
+                if ($scope.systems) $scope.systems[clave] = sistema;
+                if ($scope.actualSystem && $scope.actualSystem.key === clave) $scope.selectSystem(sistema, true);
+            });
+        }).catch(error => console.warn("[roles] no se pudo recargar " + clave + ":", error));
+        return true;
+    };
+    const ofrecerPrimerSensor = () => {
+        if (!__modulo("equipos").necesitaPrimerSensor($scope.actualSystem, rolEnEquipoActual())) return;
+        const clave = $scope.actualSystem.key;
+        setTimeout(() => $scope.$evalAsync(() => {
+            if (!$scope.actualSystem || $scope.actualSystem.key !== clave || $scope.selectedWindow !== "sistema") return;
+            if (!__modulo("equipos").necesitaPrimerSensor($scope.actualSystem, rolEnEquipoActual())) return;
+            $scope.iniciarNuevoSensor();
+            abrirModal("modalNuevoSensor");
+        }), 400);
+    };
 
     $scope.selectedTimeOption = 'SEMANA'; // "DIA", "SEMANA" (por defecto), "MES", "CICLO" (último ciclo de riego), "AÑO" (último año)
 
@@ -1113,7 +1219,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         $scope.coldRoomChartIndex = index;
         const isSensorNetwork = $scope.actualSystem?.type === "Sensor";
         $scope.coldRoomChartAvailable = isSensorNetwork
-            ? ["Ms", "SHT4", "WM"].includes(sensor.type)
+            ? ["Ms", "SHT4", "WM", "WM3"].includes(sensor.type)
             : (!sensor.type || sensor.type === "SHT2");
         // REQ-085: en una red de sensores, la grafica de la medicion principal de la ficha (REQ-076/078):
         // temperatura si el sensor la tiene como principal; si no, humedad del suelo (como antes).
@@ -1156,7 +1262,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     };
 
     setDeviceData = system => {
-        system.caudal = parseInt(system.caudal);
+        system.caudal = parseFloat(system.caudal);   // REQ-192: antes parseInt perdia los decimales (0.05 -> 0)
         system.delayTime = parseInt(system.delayTime);
         system.latitude = parseFloat(system.latitude);
         system.longitude = parseFloat(system.longitude);
@@ -1165,8 +1271,12 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         system.velocity = parseInt(system.velocity);
         system.zona = parseInt(system.zona);
         system.sensorPresion = parseInt(system.sensorPresion);
+        system.maxVelocity = parseInt(system.maxVelocity);   // REQ-176: llegaba "100" (texto) y el campo numerico fallaba (ngModel:numfmt)
         // REQ-121: los selectores de region/estacion siempre trabajan sobre { region, id }.
         if (system.type == "Sensor") {
+            // REQ-188: fuente meteorologica (estacion cercana / Open-Meteo / ninguna) y estacion elegida ("fuente:id")
+            system.weatherSource = __modulo("estaciones").fuenteMeteo(system);
+            system.stationKey = __modulo("estaciones").claveGuardada(system.station);
             system.station = __modulo("estaciones").normalizar(system.station, catalogoEstaciones);
             cargarEstaciones();   // REQ-122: ya hay sesion; lee /stations una vez
         }
@@ -1646,7 +1756,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
             case "tileColor": {
                 const min = getValidSensorNumber(sensor?.h?.minValue) ?? 25;
                 const max = getValidSensorNumber(sensor?.h?.maxValue) ?? 60;
-                const color = sensor?.type === "WM"
+                const color = (sensor?.type === "WM" || sensor?.type === "WM3")
                     ? (value <= 10 ? "#0000ff" : value <= 60 ? "#00ff00" : "#ff0000")
                     : (value <= min ? "#ff0000" : value >= max ? "#0000ff" : "#00ff00");
                 return `${color}3d`;
@@ -1654,12 +1764,12 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
             case "soilStatus": {
                 const min = getValidSensorNumber(sensor?.h?.minValue) ?? 25;
                 const max = getValidSensorNumber(sensor?.h?.maxValue) ?? 60;
-                return sensor?.type === "WM"
+                return (sensor?.type === "WM" || sensor?.type === "WM3")
                     ? (value <= 10 ? "Saturado" : value <= 60 ? "Adecuado" : "Seco")
                     : (value <= min ? "Seco" : value >= max ? "Saturado" : "Adecuado");
             }
             case "soilMoisture":
-                return `${value.toFixed(0)}${sensor?.type === "WM" ? "cb" : "%"}`;
+                return `${value.toFixed(0)}${(sensor?.type === "WM" || sensor?.type === "WM3") ? "cb" : "%"}`;
             case "humidity":
                 return `${value.toFixed(0)}%Hr`;
             case "temperature":
@@ -1679,6 +1789,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     }
 
     $scope.setMachineState = () => {                                       // New *******************
+            if ($scope.actualSystem && bloquearSiNoPuedeOperar($scope.actualSystem.key)) return;   // REQ-180
             $scope.setMachineSettings($scope.actualSystem);
             sendCommand[$scope.actualSystem.key] = $scope.actualSystem.status ? "ON" : "OFF";
             if ($scope.actualSystem.type == "Estacionario" && !$scope.actualSystem.autoreverse && $scope.actualSystem.isScheduled) {
@@ -1687,6 +1798,96 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
                 showSpinner();
             }
     }
+
+    // ===================== REQ-179: Ajustes del sistema: Editar, Cancelar y Eliminar =====================
+    $scope.ajustes = { bloqueados: true };
+    let ajustesAntesDeEditar = null;
+    $scope.alternarEdicionDeAjustes = () => {
+        if ($scope.ajustes.bloqueados) {
+            ajustesAntesDeEditar = __modulo("equipos").copiaDeAjustes($scope.actualSystem);
+            $scope.ajustes.bloqueados = false;
+        } else {
+            $scope.ajustes.bloqueados = true;   // se pueden guardar igual con el boton de confirmar
+        }
+    };
+    // Cancelar: se deshacen los cambios sin guardar y los campos vuelven a quedar bloqueados
+    $scope.bloquearAjustes = () => {
+        if (ajustesAntesDeEditar && $scope.actualSystem) __modulo("equipos").restaurarAjustes($scope.actualSystem, ajustesAntesDeEditar);
+        ajustesAntesDeEditar = null;
+        $scope.ajustes.bloqueados = true;
+    };
+
+    // Quita un equipo de la vista (listado, resumen, mapa); si es el abierto, vuelve al listado
+    const quitarEquipoDeLaVista = (clave) => {
+        if ($scope.systems && $scope.systems[clave]) delete $scope.systems[clave];
+        if (typeof map !== "undefined" && map && marker[clave]) {
+            Object.keys(marker).forEach(id => {
+                if (id === clave || (marker[id] && marker[id]._dtaRed === clave)) { map.removeLayer(marker[id]); delete marker[id]; }
+            });
+        }
+        if ($scope.actualSystem && $scope.actualSystem.key === clave) {
+            cerrarModal("modalAdjust");
+            $scope.showWindow("listado");
+        }
+    };
+
+    // Eliminar = ocultar: settings.deleted = true (no se borra nada; se recupera quitando deleted). REQ-183: no se usa
+    // "active", que ya existia en los equipos.
+    $scope.ocultarEquipo = () => {
+        const sistema = $scope.actualSystem;
+        if (!sistema || !sistema.key) return;
+        if (!reglasRoles().puedeEliminarEquipo(rolEnSistema(sistema.key))) return;   // REQ-180: propietario y administrador
+        swal({
+            title: "Eliminar equipo",
+            text: "«" + (sistema.name || sistema.key) + "» dejará de mostrarse en la app para todos sus usuarios. " +
+                "Sus datos no se borran.",
+            icon: "warning",
+            buttons: {
+                cancel: "Cancelar",
+                confirm: { text: "Eliminar", value: true, visible: true, className: "btn-confirmar", closeModal: true }
+            },
+            dangerMode: true,
+        }).then((confirmar) => {
+            if (!confirmar) return;
+            $scope.bloquearAjustes();   // no se guardan cambios a medias junto con la eliminacion
+            sistema.deleted = true;
+            sistema.deletedAt = new Date().toISOString();
+            sistema.deletedBy = $scope.authUser ? $scope.authUser.email : "";
+            Promise.resolve($scope.setMachineSettings(sistema)).then(() => {
+                $scope.$evalAsync(() => {
+                    // REQ-180: el administrador lo sigue viendo (con el punto rojo); los demas, no
+                    if (reglasRoles().veEliminados(rolEnSistema(sistema.key))) return;
+                    quitarEquipoDeLaVista(sistema.key);
+                    if ($scope.systems && !Object.keys($scope.systems).length) $scope.sinEquipos = true;
+                });
+                swal("Equipo eliminado", { icon: "success" });
+            }).catch((error) => {
+                console.error("No fue posible eliminar el equipo:", error);
+                delete sistema.deleted;
+                delete sistema.deletedAt;
+                delete sistema.deletedBy;
+                swal("No fue posible eliminar el equipo.", { icon: "error" });
+            });
+        });
+    };
+
+    // REQ-180: el administrador puede restaurar un equipo eliminado (active = true)
+    $scope.restaurarEquipo = () => {
+        const sistema = $scope.actualSystem;
+        if (!sistema || !sistema.key || !reglasRoles().veEliminados(rolEnSistema(sistema.key))) return;
+        delete sistema.deleted;
+        delete sistema.deletedAt;
+        delete sistema.deletedBy;
+        // tambien active, por si se elimino con la version que usaba active = false
+        const cambios = { deleted: null, deletedAt: null, deletedBy: null };
+        if (sistema.active === false || sistema.active === "false") { sistema.active = true; cambios.active = true; }
+        Promise.resolve(__repo().actualizarAjustesSistema(sistema.key, cambios))
+            .then(() => swal("Equipo restaurado", { icon: "success" }))
+            .catch((error) => {
+                console.error("No fue posible restaurar el equipo:", error);
+                swal("No fue posible restaurar el equipo.", { icon: "error" });
+            });
+    };
 
     $scope.setMachineConfig = () => {
         swal({
@@ -1708,6 +1909,8 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         })
             .then((confirm) => {
                 if (confirm) {
+                    ajustesAntesDeEditar = null;          // REQ-179: los cambios quedan guardados
+                    $scope.ajustes.bloqueados = true;
                     if ($scope.actualSystem.type == "Sensor") $scope.actualSystem.operationMode = $scope.actualSystem.sleepingTime;
                     $scope.setMachineSettings($scope.actualSystem);
                     swal("Sistema actualizado correctamente!", {
@@ -1748,6 +1951,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     }
 
     $scope.setMachineSettings = (system = $scope.actualSystem) => {
+        if (system && bloquearSiNoPuedeOperar(system.key)) return Promise.resolve(false);   // REQ-180
         // Serializar una copia para no convertir temporalmente los booleanos que
         // utiliza la vista en los textos que espera Firebase (ON/OFF y FF/RR).
         const settings = angular.copy(system);
@@ -1770,7 +1974,21 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         settings.maxVelocity = "" + (settings.maxVelocity <= 100 ? settings.maxVelocity : 100);
         settings.sensorPresion = "" + (settings.sensorPresion && !isNaN(settings.sensorPresion) ? settings.sensorPresion : "");
         // REQ-121: estacion meteorologica local { region, id } del catalogo; null = sin estacion (Firebase quita la clave).
-        if (settings.type == "Sensor") settings.station = __modulo("estaciones").paraGuardar(settings.station, catalogoEstaciones);
+        if (settings.type == "Sensor") {
+            // REQ-188: weatherSource = "station" | "openmeteo" | "none"; station = la estacion elegida de cualquier red
+            const est = __modulo("estaciones");
+            settings.weatherSource = est.fuenteMeteo(settings);
+            if (settings.weatherSource === "station") {
+                const elegida = settings.stationKey ? estacionPorClave(settings.stationKey) : null;
+                const guardada = est.claveGuardada(settings.station) === settings.stationKey ? settings.station : null;
+                settings.station = elegida ? est.estacionParaGuardar(elegida)
+                    : guardada && guardada.fuente && guardada.fuente !== "unifrut" ? est.estacionParaGuardar(guardada)
+                    : est.paraGuardar(guardada, catalogoEstaciones);
+            } else {
+                settings.station = null;
+            }
+            delete settings.stationKey;
+        }
         // system.irrigation = document.querySelector('input[name=groupRiego]:checked').getAttribute("data");
         if (settings.type == "Estacionario") { verifyPlots(settings); }
         const updatePromise = setMachineSettings(settings);
@@ -1813,6 +2031,9 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
 
     $scope.convertStrToJSON = (str) => {
         // return str ? JSON.parse(str.replace(/""/g, '"","",""')) : null;
+        if (!str) return null;
+        if (Array.isArray(str)) return str;
+        try { return JSON.parse(str); } catch (e) { /* formato antiguo con comillas de mas: se recorta abajo */ }   // REQ-186
         if (!str.startsWith('["') && !str.endsWith('"]')) {
             str = str.slice(1, -1); // elimina una comilla de cada lado
         }
@@ -1881,6 +2102,17 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
             // seleccionaba y UTC+0 contaba como vacio)
             "zona": __modulo("fechas").zonaHorariaLocal()
         };
+        // REQ-176: la ubicacion del navegador llega despues (getLocation es asincrono): antes el equipo se guardaba sin
+        // latitud ni longitud y el mapa fallaba al abrirlo (sin marcador ni su menu Historial/Sensores/Usuarios/Ajustes).
+        if (navigator.geolocation) {
+            const nuevo = $scope.newDevice;
+            navigator.geolocation.getCurrentPosition(pos => $scope.$applyAsync(() => {
+                if ($scope.newDevice === nuevo && !__modulo("equipos").tieneUbicacion(nuevo)) {
+                    nuevo.latitude = pos.coords.latitude;
+                    nuevo.longitude = pos.coords.longitude;
+                }
+            }), () => {}, { maximumAge: 60000, timeout: 4000 });
+        }
         $scope.showWindow('listado');
     }
 
@@ -1902,7 +2134,16 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
             case "Sensor":
                 newSensor();
                 break;
+            case "Nevera":
+            case "Invernadero":
+                newColdRoom();   // REQ-176
+                break;
         }
+    }
+
+    // REQ-176: nevera e invernadero (sin sensores; se agregan con "Agregar sensor")
+    const newColdRoom = () => {
+        __modulo("equipos").completarPorDefecto($scope.newDevice);
     }
 
     newPivot = () => {
@@ -1910,6 +2151,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
             "autoreverse": "OFF",
             "brand": "",
             "caudal": "0",
+            "caudalUnidad": "L/s",   // REQ-192
             "direction": "FF",
             "fertilization": "OFF",
             "length": "",
@@ -1930,6 +2172,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
 
     let newPlot = {
         "caudal": "0",
+        "caudalUnidad": "L/s",   // REQ-192
         "culture": " ",
         "forcedStart": -1,
         "irrigationConfig": {
@@ -1964,6 +2207,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         Object.assign($scope.newDevice, {
             "autoreverse": "OFF",
             "caudal": "0",
+            "caudalUnidad": "L/s",   // REQ-192
             "plots": {
                 "p0": newPlot,
                 "p1": newPlot,
@@ -1982,23 +2226,17 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     newPump = () => {
         Object.assign($scope.newDevice, {
             "caudal": "0",
+            "caudalUnidad": "L/s",   // REQ-192
             "sensorPresion": "0"
         });
     }
 
     newSensor = () => {
         Object.assign($scope.newDevice, {
+            // REQ-176: sin sensores (antes traia un S0 de relleno que aparecia como sensor y desplazaba al primero real)
             "sensors": {
                 "operation": "mean",
-                "sensorNumber": "1",
-                "S0": {
-                    "id": "0x0",
-                    "minValue": "0",
-                    "latitude": "0",
-                    "longitude": "0",
-                    "maxValue": "0",
-                    "type": "SHT"
-                }
+                "sensorNumber": 0
             },
             "sensingScheme": {
                 "F1_dry_value": 15,
@@ -2025,7 +2263,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     }
 
     $scope.stopSearchSensor = () => {
-        $scope.actualSystem.operationMode = "3";
+        $scope.actualSystem.operationMode = "10";        // REQ-185: automatico (10 min antes de las 7 h, 30 despues); antes 3 min
         $scope.setMachineSettings($scope.actualSystem);
     }
 
@@ -2108,6 +2346,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         if (!String(d.name || "").trim()) faltan.push("nombre");
         if (!String(d.key || "").trim()) faltan.push("identificación");
         if (d.zona === undefined || d.zona === null || d.zona === "") faltan.push("zona horaria");
+        if (!__modulo("equipos").tieneUbicacion(d)) faltan.push("ubicación");   // REQ-176: sin ella el mapa fallaba
         return faltan.join(", ");
     };
     // REQ-163: sin tipo no se avanza; a Configuracion, sin nombre e identificacion tampoco
@@ -2119,7 +2358,8 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     };
     $scope.irAPasoEquipo = (i) => {
         if (!$scope.puedeIrPasoEquipo(i)) {
-            const falta = $scope.faltaEnEquipo($scope.newDevice);
+            // REQ-176: la ubicacion se marca en Configuracion; aqui solo se avisa de lo que falta para llegar
+            const falta = $scope.faltaEnEquipo($scope.newDevice).split(", ").filter(f => f !== "ubicación").join(", ");
             if (falta && window.M && M.toast) M.toast({ html: "Falta: " + falta });
             return;
         }
@@ -2133,6 +2373,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
             return;
         }
         $scope.steep = 0;
+        $scope.setNewDeviceParams();   // REQ-176: valores por defecto del tipo (antes nunca se aplicaban)
         $scope.updateNewDevice();
     };
 
@@ -2188,7 +2429,13 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         if ($scope.newDevice.key && $scope.newDevice.name && $scope.newDevice.type && $scope.newDevice.zona) {
             try {
                 await updateNewDevice($scope.newDevice);
-                await updateDeviceUsers(convertDotToDash($scope.authUser.email), $scope.newDevice.key, $scope.authUser.displayName, "propietario");
+                // REQ-180: el creador queda como propietario. Administrador y desarrollador (profile.role) no se vinculan:
+                // ya ven todos los equipos
+                if (!reglasRoles().accedeATodos($scope.userProfile)) {
+                    await updateDeviceUsers(convertDotToDash($scope.authUser.email), $scope.newDevice.key, $scope.authUser.displayName, "propietario");
+                }
+                // REQ-177: tras recargar se abre el equipo nuevo (si es de sensores, con "Agregar sensor")
+                try { sessionStorage.setItem(ABRIR_TRAS_ALTA, String($scope.newDevice.key)); } catch (error) { /* sin sessionStorage */ }
                 location.reload();
             } catch (error) {
                 console.error("No fue posible actualizar el equipo:", error);
@@ -2289,8 +2536,12 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
                     // if ($scope.actualSensor.h) delete $scope.actualSensor.h;
                     deleteActualSensor();
                     $scope.setMachineSettings($scope.actualSystem);
+                    cerrarModal("modalEditSensor");
                     swal("Eliminación completada!", {
                         icon: "success",
+                    }).then(() => {
+                        try { initializeSystemMap($scope.actualSystem); } catch (error) { console.error("[mapa]", error); }
+                        ofrecerPrimerSensor();   // REQ-177: si era el ultimo, se pide uno nuevo
                     });
                 } else {
                     swal("Eliminación cancelada!");
@@ -2349,7 +2600,19 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
 
     $scope.editSensor = (sensor) => {
         $scope.actualSensor = sensor;
+        cargarCultivosSiFaltan();
+        alertasConNombresActuales(sensor);   // REQ-207
     }
+
+    // REQ-207: las alertas activadas con el nombre anterior de una plaga (aliases de la BD v3) pasan al nombre actual
+    // al abrir el sensor; se guardan cuando el usuario guarda el sensor.
+    const alertasConNombresActuales = (sensor) => {
+        if (!sensor || !sensor.alerts || !Object.keys($scope.listOfCultures || {}).length) return;
+        const cultivos = __modulo("cultivos");
+        const cultivo = cultivos.cultivoPorNombre($scope.listOfCultures, sensor.culture);
+        const r = cultivos.alertasConNombresActuales(sensor.alerts, cultivo);
+        if (r.cambios) sensor.alerts = r.alertas;
+    };
 
     $scope.deleteUser = (key, user) => {
         let deviceUserList = $scope.users[key];
@@ -2559,7 +2822,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     $scope.getSensorImage = (sensorType) => {
         return sensorType == 'NPKML' ? 'assets/images/sNPKML.png' :
             sensorType == 'NPK' ? 'assets/images/sNPK.png' : 
-            sensorType == 'WM' ? 'assets/images/sWM.png' : 
+            sensorType == 'WM' || sensorType == 'WM3' ? 'assets/images/sWM.png' : 
             sensorType == 'SHT4' ? 'assets/images/sVWC.png' : 
             sensorType == 'Tr' ? 'assets/images/sTemp.png' : 
             sensorType == 'Psi' ? 'assets/images/sPSI.png' : 
@@ -3076,8 +3339,10 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
             leyendoCultivos = false;
             cultivosCargados = true;
             // Nunca null/undefined: si no hay datos, objeto vacio (evita el TypeError del <select>).
-            $scope.listOfCultures = (cultivos && typeof cultivos.val === 'function' && cultivos.val()) || {};
-            corregirNombresDelCatalogo($scope.listOfCultures);   // REQ-151
+            const crudo = (cultivos && typeof cultivos.val === 'function' && cultivos.val()) || {};
+            corregirNombresDelCatalogo(crudo);   // REQ-151
+            // REQ-207: BD v3 -> un cultivo por nombre en los selectores (variantes juntas, sin "metadata")
+            $scope.listOfCultures = __modulo("cultivos").catalogoUnico(crudo);
             // REQ-042/043: los select son nativos (browser-default): basta con el digest.
             $scope.$apply();
             M.AutoInit();
@@ -3191,7 +3456,8 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
             // 1 mm de agua = 1 l/m2 
             //let auxTime = dose / sistema.caudal;
             // time = $scope.getDayFromMs(auxTime) + ":" + $scope.getHourFromMs(auxTime) + ":" + $scope.getMinutesFromMs(auxTime);
-            time = dose / sistema.caudal;
+            // REQ-192: la dosis usa el caudal en L/s (convertido segun su unidad)
+            time = dose / (__modulo("tablero").caudalLps(sistema.caudal, sistema.caudalUnidad) || sistema.caudal);
         }
         return time;
     }
@@ -3286,6 +3552,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
             // REQ-088: con zoom lejano se ocultan los nombres de los equipos (se taparian entre si).
             const nombresSegunZoom = () => map.getContainer().classList.toggle("mapa-sin-nombres", map.getZoom() < 14);
             map.on("zoomend", nombresSegunZoom);
+            iniciarCapaEstaciones();   // REQ-182
             // REQ-110: el mapa se crea con la pantalla del sistema oculta (0x0). Leaflet no se entera cuando se
             // muestra: no pedia las imagenes del satelite y recortaba las parcelas a un area nula (mapa a medias y
             // parcelas sin dibujar la primera vez). Cada vez que el contenedor cambia de tamaño (pasa a visible,
@@ -3308,6 +3575,297 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
             }
         }
     }
+
+    // ===================== REQ-182/184: estaciones meteorologicas en el mapa (varias redes) =====================
+    // Icono por estacion (color de su red); las que caen juntas en pantalla se agrupan (con el numero). Solo se dibujan
+    // las de la zona visible y se recalcula al mover o acercar. El catalogo de las redes se pide al servidor (WS/meteo)
+    // por celdas de 2 grados conforme se recorre el mapa. Menu: Parametros del dia, Historial, Como llegar.
+    const METEO_URL = "https://dtaamerica.com/ws/meteo/estaciones.php";
+    const CELDA_ESTACIONES_PX = 56;
+    const CELDA_CATALOGO_GRADOS = 2;
+    const ZOOM_MINIMO_CATALOGO = 6;
+    let capaEstaciones = null;
+    const reglasEstaciones = () => __modulo("estaciones");
+    const estacionesDeRedes = new Map();          // "fuente:id" -> estacion (catalogo del servidor)
+    const celdasPedidas = new Set();
+    const todasLasEstaciones = () => {
+        const todas = new Map();
+        reglasEstaciones().conUbicacion(catalogoEstaciones).forEach(e => {
+            const u = Object.assign({ fuente: "unifrut" }, e);
+            todas.set(reglasEstaciones().claveDe(u), u);
+        });
+        estacionesDeRedes.forEach((e, clave) => { if (!todas.has(clave)) todas.set(clave, e); });
+        return Array.from(todas.values());
+    };
+    const estacionPorClave = (clave) => todasLasEstaciones().find(e => reglasEstaciones().claveDe(e) === clave) || null;
+    const nombreDeFuente = (e) => (reglasEstaciones().FUENTES[reglasEstaciones().fuenteDe(e)] || {}).nombre || "";
+    const iconoEstacion = (n, fuente) => L.divIcon({
+        className: "marcador-estacion-icono",
+        html: `<span class="marcador-estacion marcador-estacion-${fuente}${n > 1 ? " marcador-estacion-grupo" : ""}" title="${n > 1 ? n + " estaciones meteorológicas" : "Estación meteorológica"}">` +
+            `<i class="material-icons" aria-hidden="true">thermostat</i>${n > 1 ? `<b>${n}</b>` : ""}</span>`,
+        iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14]
+    });
+    const fichaDeEstacion = (e) => {
+        const clave = escaparHtml(reglasEstaciones().claveDe(e));
+        const opcion = (accion, icono, texto) =>
+            `<button type="button" class="ficha-equipo-opcion" data-estacion-accion="${accion}" data-estacion="${clave}"><i class="material-icons" aria-hidden="true">${icono}</i><span>${texto}</span></button>`;
+        const ruta = reglasEstaciones().urlComoLlegar(e);
+        const detalle = [nombreDeFuente(e), e.region].filter(Boolean).map(escaparHtml).join(" · ");
+        return `<div class="ficha-equipo ficha-estacion ficha-estacion-${reglasEstaciones().fuenteDe(e)}">` +
+            `<div class="ficha-equipo-cabecera">` +
+            `<span class="ficha-equipo-pin"><i class="material-icons" aria-hidden="true">thermostat</i></span>` +
+            `<div class="ficha-equipo-titulos"><b>${escaparHtml(e.name)}</b><small>${detalle}</small></div>` +
+            `</div>` +
+            `<div class="ficha-equipo-opciones">` +
+            opcion("hoy", "today", "Parámetros del día") +
+            opcion("historial", "equalizer", "Historial") +
+            `</div>` +
+            (ruta ? `<a class="ficha-equipo-ir" href="${ruta}" target="_blank" rel="noopener"><i class="material-icons" aria-hidden="true">directions</i><span>Cómo llegar</span><small>Google Maps</small></a>` : "") +
+            `</div>`;
+    };
+    const fichaDeGrupo = (estaciones) => `<div class="ficha-equipo ficha-estacion">` +
+        `<div class="ficha-equipo-cabecera"><span class="ficha-equipo-pin"><i class="material-icons" aria-hidden="true">thermostat</i></span>` +
+        `<div class="ficha-equipo-titulos"><b>${estaciones.length} estaciones</b><small>Elige una</small></div></div>` +
+        `<div class="ficha-estacion-lista">` + estaciones.map(e =>
+            `<button type="button" class="ficha-equipo-opcion" data-estacion-accion="ver" data-estacion="${escaparHtml(reglasEstaciones().claveDe(e))}"><i class="material-icons" aria-hidden="true">place</i><span>${escaparHtml(e.name)} <small>${escaparHtml(nombreDeFuente(e))}</small></span></button>`).join("") +
+        `</div></div>`;
+    let estacionesDibujadas = {};   // clave -> marcador (para abrir su ficha desde un grupo)
+    dibujarEstaciones = () => {
+        if (!map || !capaEstaciones) return;
+        let limites;
+        try { limites = map.getBounds().pad(0.1); } catch (error) { return; }   // mapa aun sin vista
+        capaEstaciones.clearLayers();
+        estacionesDibujadas = {};
+        const puntos = todasLasEstaciones()
+            .filter(e => limites.contains([e.latitude, e.longitude]))
+            .map(e => { const p = map.latLngToContainerPoint([e.latitude, e.longitude]); return { x: p.x, y: p.y, estacion: e }; });
+        reglasEstaciones().agrupar(puntos, CELDA_ESTACIONES_PX).forEach(grupo => {
+            const n = grupo.estaciones.length;
+            const fuentes = new Set(grupo.estaciones.map(e => reglasEstaciones().fuenteDe(e)));
+            const color = fuentes.size === 1 ? Array.from(fuentes)[0] : "varias";
+            const centro = n === 1 ? [grupo.estaciones[0].latitude, grupo.estaciones[0].longitude] : map.containerPointToLatLng([grupo.x, grupo.y]);
+            const marcador = L.marker(centro, { icon: iconoEstacion(n, color), keyboard: false, zIndexOffset: -100 });
+            if (n === 1) {
+                marcador.bindPopup(fichaDeEstacion(grupo.estaciones[0]));
+                estacionesDibujadas[reglasEstaciones().claveDe(grupo.estaciones[0])] = marcador;
+            } else {
+                // grupo: acercar hasta separarlas; si ya no se puede acercar, lista para elegir
+                const caja = L.latLngBounds(grupo.estaciones.map(e => [e.latitude, e.longitude]));
+                marcador.on("click", () => {
+                    if (map.getZoom() >= __modulo("satelite").ZOOM_NATIVO_BASE || caja.getNorthEast().equals(caja.getSouthWest())) {   // REQ-206
+                        marcador.bindPopup(fichaDeGrupo(grupo.estaciones)).openPopup();
+                    } else {
+                        map.fitBounds(caja, { padding: [40, 40], maxZoom: __modulo("satelite").ZOOM_NATIVO_BASE });
+                    }
+                });
+            }
+            capaEstaciones.addLayer(marcador);
+        });
+    };
+    // REQ-184: catalogo de las redes para la zona visible (por celdas, una sola vez cada una)
+    let esperaCatalogo = null;
+    const pedirCatalogoDeRedes = () => {
+        if (!map || map.getZoom() < ZOOM_MINIMO_CATALOGO) return;
+        let b;
+        try { b = map.getBounds(); } catch (error) { return; }
+        pedirCatalogoDeZona({ s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast() }, 16);
+    };
+    // REQ-188: tambien para las estaciones cercanas de los ajustes del sistema; alTerminar tras cada celda
+    const pedirCatalogoDeZona = (zona, maximo, alTerminar) => {
+        // primero las celdas del centro de la zona; como maximo `maximo` por llamada (el resto, en la siguiente)
+        const cLat = (zona.s + zona.n) / 2, cLng = (zona.w + zona.e) / 2;
+        const distancia = c => Math.hypot((c.s + c.n) / 2 - cLat, (c.w + c.e) / 2 - cLng);
+        reglasEstaciones().celdas(zona, CELDA_CATALOGO_GRADOS).filter(c => !celdasPedidas.has(c.clave))
+            .sort((a, b) => distancia(a) - distancia(b)).slice(0, maximo).forEach(celda => {
+            celdasPedidas.add(celda.clave);
+            fetch(reglasEstaciones().urlDeCatalogo(METEO_URL, celda))
+                .then(r => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)))
+                .then(datos => {
+                    reglasEstaciones().desdeServidor(datos).forEach(e => estacionesDeRedes.set(reglasEstaciones().claveDe(e), e));
+                    Object.keys((datos && datos.fuentes) || {}).forEach(f => {
+                        if (datos.fuentes[f].error) console.warn("[estaciones] " + f + ": " + datos.fuentes[f].error);
+                    });
+                    dibujarEstaciones();
+                    if (alTerminar) alTerminar();
+                })
+                .catch(error => {
+                    celdasPedidas.delete(celda.clave);   // se reintenta al volver a mover el mapa
+                    console.warn("[estaciones] no se pudo obtener el catalogo de las redes:", (error && error.message) || error);
+                });
+        });
+    };
+    // REQ-188: estaciones mas cercanas al sistema (todas las redes) para elegir en Ajustes
+    $scope.estacionesCercanas = [];
+    // al abrir Ajustes (menu o ficha del equipo, enlaces a #modalAdjust) se actualiza la lista
+    document.addEventListener("click", (evento) => {
+        const enlace = evento.target && evento.target.closest && evento.target.closest('[href="#modalAdjust"]');
+        if (enlace) $scope.actualizarEstacionesCercanas();
+    }, true);
+    $scope.actualizarEstacionesCercanas = () => {
+        const sistema = $scope.actualSystem;
+        if (!sistema || sistema.type !== "Sensor") return;
+        const punto = { latitude: sistema.latitude, longitude: sistema.longitude };
+        const calcular = () => {
+            const lista = reglasEstaciones().cercanas(todasLasEstaciones(), punto, 12, 150);
+            // la estacion guardada siempre aparece, aunque su red aun no haya respondido
+            if (sistema.stationKey && !lista.some(x => x.clave === sistema.stationKey) && sistema.station && sistema.station.id) {
+                lista.unshift({ clave: sistema.stationKey, texto: (sistema.station.name || sistema.station.id) + " · guardada" });
+            }
+            $scope.estacionesCercanas = lista;
+            $scope.$evalAsync();
+        };
+        calcular();
+        const c = reglasEstaciones().coordenadasDe(punto);
+        if (c) pedirCatalogoDeZona({ s: c.latitude - 1, n: c.latitude + 1, w: c.longitude - 1, e: c.longitude + 1 }, 4, calcular);
+    };
+    const iniciarCapaEstaciones = () => {
+        capaEstaciones = L.layerGroup().addTo(map);
+        map.on("moveend zoomend", () => {
+            dibujarEstaciones();
+            clearTimeout(esperaCatalogo);
+            esperaCatalogo = setTimeout(pedirCatalogoDeRedes, 600);
+        });
+        // botones de la ficha (el popup es HTML fuera de AngularJS)
+        map.on("popupopen", (evento) => {
+            const contenedor = evento.popup && evento.popup.getElement && evento.popup.getElement();
+            if (!contenedor) return;
+            contenedor.querySelectorAll("[data-estacion-accion]").forEach(boton => {
+                boton.onclick = () => {
+                    const accion = boton.getAttribute("data-estacion-accion");
+                    const clave = boton.getAttribute("data-estacion");
+                    if (accion === "ver") {
+                        const e = estacionPorClave(clave);
+                        map.closePopup();
+                        if (e) {
+                            map.setView([e.latitude, e.longitude], Math.max(map.getZoom(), 15));
+                            setTimeout(() => { if (estacionesDibujadas[clave]) estacionesDibujadas[clave].openPopup(); }, 350);
+                        }
+                        return;
+                    }
+                    map.closePopup();
+                    $scope.$evalAsync(() => $scope.abrirEstacion(clave, accion));
+                };
+            });
+        });
+        dibujarEstaciones();
+    };
+
+    // Ventana de la estacion: "hoy" (parametros del dia) o "historial" (rango de fechas, tabla y grafica)
+    $scope.estacionVista = null;
+    let graficaEstacion = null;
+    let consultaEstacion = 0;
+    const consultarEstacion = (estacion, desde, hasta) => {
+        const url = reglasEstaciones().urlDeDatos(METEO_URL, estacion, desde, hasta);
+        return fetch(url, { cache: "no-store" })
+            .then(r => r.json().catch(() => ({})).then(datos => {
+                if (!r.ok) throw new Error((datos && datos.error) || (r.status === 502 ? "la red no respondió" : "HTTP " + r.status));
+                return datos;
+            }))
+            .then(datos => ({ filas: reglasEstaciones().filasDeRespuesta(datos.filas), actual: datos.actual || null, nota: datos.nota || null }))
+            .catch(error => {
+                // "Failed to fetch": el navegador no pudo leer el servidor (sin red, o WS/meteo sin publicar)
+                if (error instanceof TypeError) throw new Error("no se pudo conectar con el servidor de estaciones");
+                throw error;
+            });
+    };
+    $scope.abrirEstacion = (clave, modo) => {
+        const estacion = estacionPorClave(clave);
+        if (!estacion) return;
+        const hoy = reglasEstaciones().fechaIso();
+        $scope.estacionVista = {
+            estacion, fuente: nombreDeFuente(estacion), modo: modo === "historial" ? "historial" : "hoy", hoy,
+            // input type="date" de AngularJS 1.6 trabaja con Date (con texto daria ngModel:datefmt)
+            desde: new Date(reglasEstaciones().diasAntes(new Date(), 7) + "T00:00:00"), hasta: new Date(hoy + "T00:00:00"),
+            cargando: false, error: null, dia: null, actual: null, nota: null, parametros: [], filas: [],
+            rutaUrl: reglasEstaciones().urlComoLlegar(estacion)
+        };
+        abrirModal("modalEstacion");
+        $scope.verModoEstacion($scope.estacionVista.modo);
+    };
+    $scope.verModoEstacion = (modo) => {
+        const vista = $scope.estacionVista;
+        if (!vista) return;
+        vista.modo = modo;
+        if (modo === "hoy") cargarDiaEstacion(); else $scope.cargarHistorialEstacion();
+    };
+    const cargarDiaEstacion = () => {
+        const vista = $scope.estacionVista;
+        const turno = ++consultaEstacion;
+        vista.cargando = true; vista.error = null;
+        // ultima semana: hay redes que publican con dias de atraso; se muestra el ultimo dia con datos (con su fecha)
+        consultarEstacion(vista.estacion, reglasEstaciones().diasAntes(new Date(), 7), vista.hoy).then(res => {
+            if (turno !== consultaEstacion) return;
+            $scope.$evalAsync(() => {
+                vista.cargando = false;
+                vista.dia = reglasEstaciones().ultimoDia(res.filas);
+                vista.actual = res.actual;
+                vista.nota = res.nota;
+                vista.parametros = reglasEstaciones().parametros(vista.dia);
+                if (!vista.dia && !vista.actual) vista.error = "La estación no tiene datos en la última semana.";
+            });
+        }).catch(error => {
+            if (turno !== consultaEstacion) return;
+            console.warn("[estaciones] no se pudo consultar " + reglasEstaciones().claveDe(vista.estacion) + ":", error);
+            $scope.$evalAsync(() => { vista.cargando = false; vista.error = "No se pudieron obtener los datos de la estación (" + ((error && error.message) || "sin conexión") + ")."; });
+        });
+    };
+    $scope.cargarHistorialEstacion = () => {
+        const vista = $scope.estacionVista;
+        if (!vista) return;
+        const aIso = (v) => typeof v === "string" ? v : (v instanceof Date && !isNaN(v) ? reglasEstaciones().fechaIso(v) : "");
+        const desde = aIso(vista.desde);
+        const hasta = aIso(vista.hasta);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(desde || "") || !/^\d{4}-\d{2}-\d{2}$/.test(hasta || "") || desde > hasta) {
+            vista.error = "Elige un rango de fechas válido.";
+            return;
+        }
+        if ((new Date(hasta) - new Date(desde)) / 86400000 > 366) {
+            vista.error = "El rango máximo es de un año.";
+            return;
+        }
+        const turno = ++consultaEstacion;
+        vista.cargando = true; vista.error = null;
+        consultarEstacion(vista.estacion, desde, hasta).then(res => {
+            if (turno !== consultaEstacion) return;
+            $scope.$evalAsync(() => {
+                vista.cargando = false;
+                vista.nota = res.nota;
+                vista.filas = res.filas.filter(f => !f.vacia || f.pret);
+                if (!vista.filas.length) vista.error = "La estación no tiene datos en esas fechas.";
+                $timeout(dibujarGraficaEstacion);
+            });
+        }).catch(error => {
+            if (turno !== consultaEstacion) return;
+            console.warn("[estaciones] no se pudo consultar el historial de " + reglasEstaciones().claveDe(vista.estacion) + ":", error);
+            $scope.$evalAsync(() => { vista.cargando = false; vista.error = "No se pudo obtener el historial (" + ((error && error.message) || "sin conexión") + ")."; });
+        });
+    };
+    $scope.humedadDeFila = (f) => (f.hmin !== null && f.hmax !== null) ? Math.round(f.hmin) + "–" + Math.round(f.hmax)
+        : (f.hprom !== null ? String(Math.round(f.hprom)) : "—");
+    const dibujarGraficaEstacion = () => {
+        const lienzo = document.getElementById("graficaEstacion");
+        const vista = $scope.estacionVista;
+        if (graficaEstacion) { graficaEstacion.destroy(); graficaEstacion = null; }
+        if (!lienzo || !vista || !vista.filas.length || typeof Chart === "undefined") return;
+        const hay = (clave) => vista.filas.some(f => f[clave] !== null);
+        const serie = (clave, etiqueta, color, eje) => ({ label: etiqueta, data: vista.filas.map(f => f[clave]), borderColor: color,
+            backgroundColor: color, yAxisID: eje, tension: 0.3, pointRadius: 2, spanGaps: true });
+        const series = [];
+        if (hay("tmax")) series.push(serie("tmax", "T máx (°C)", "#e53935", "t"));
+        if (hay("tprom")) series.push(serie("tprom", "T prom (°C)", "#fb8c00", "t"));
+        if (hay("tmin")) series.push(serie("tmin", "T mín (°C)", "#1e88e5", "t"));
+        series.push(Object.assign(serie("pret", "Lluvia (mm)", "#26a69a", "mm"), { type: "bar" }));
+        graficaEstacion = new Chart(lienzo, {
+            type: "line",
+            data: { labels: vista.filas.map(f => f.fecha.slice(5)), datasets: series },
+            options: {
+                responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+                scales: { t: { position: "left", title: { display: true, text: "°C" } },
+                    mm: { position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: "mm" } } },
+                plugins: { legend: { position: "bottom" } }
+            }
+        });
+    };
 
     // REQ-052: leyenda de colores de humedad de las parcelas sombreadas.
     const leyendaHumedad = () => {
@@ -3395,12 +3953,13 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     };
 
     // REQ-098: sobre cada sensor, su temperatura y la etiqueta de humedad, flotando (sin recuadro, siempre visibles).
+    // REQ-187: según lo que mide el sensor (presión, caudal, ambiente o humedad del suelo), ver humedad.etiquetaFlotante
     const etiquetaFlotanteDeSensor = (campo, sensor, indice) => {
         const valores = __modulo("humedad").valoresDeSensor(campo, indice);
-        const enC = campo.tempUnit === "C";
-        const temperatura = valores.t === null ? "--" : Math.round(enC ? valores.t : valores.t * 9 / 5 + 32) + (enC ? " °C" : " °F");
-        const zona = valores.ms === null ? "Sin lectura" : __modulo("medidor").escalaHumedadSuelo(sensor, valores.ms).etiqueta;
-        return `<span class="etiqueta-sensor-temp">${escaparHtml(temperatura)}</span><span class="etiqueta-sensor-zona">${escaparHtml(zona)}</span>`;
+        const e = __modulo("humedad").etiquetaFlotante(sensor, valores, campo.tempUnit === "C",
+            (s, ms) => __modulo("medidor").escalaHumedadSuelo(s, ms));
+        return (e.principal ? `<span class="etiqueta-sensor-temp">${escaparHtml(e.principal)}</span>` : "") +
+            `<span class="etiqueta-sensor-zona">${escaparHtml(e.secundario)}</span>`;
     };
 
     const ponerEtiquetaFlotante = (marcador, html) => {
@@ -3442,6 +4001,17 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     };
 
     // Sensor con los datos actuales (el objeto del sistema se reemplaza con cada actualizacion).
+    const sensorVivoPorId = (claveSistema, id) => {
+        const sistema = ($scope.actualSystem && $scope.actualSystem.key === claveSistema)
+            ? $scope.actualSystem : ($scope.systems && $scope.systems[claveSistema]);
+        if (!sistema || !sistema.sensors) return null;
+        const total = parseInt(sistema.sensors.sensorNumber) || 0;
+        for (let i = 0; i < total; i++) {
+            const s = sistema.sensors["S" + i];
+            if (s && s.id === id) return s;
+        }
+        return null;
+    };
     const sensorVivo = (claveSistema, indice) => {
         const sistema = ($scope.actualSystem && $scope.actualSystem.key === claveSistema)
             ? $scope.actualSystem : ($scope.systems && $scope.systems[claveSistema]);
@@ -3524,10 +4094,65 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         // north.addTo(map2);
     }
 
+    // ===================== REQ-206: zoom mas alla del ultimo nivel de imagen =====================
+    let capaBase = null, avisoAmpliado = null;
+    const nivelesPorZona = {};   // tesela de nivel 12 -> ultimo nivel con imagen de Esri (se pregunta una vez)
+    const pintarAmpliacion = () => {
+        if (!map || !capaBase || !avisoAmpliado) return;
+        const factor = __modulo("satelite").factorAmpliacion(map.getZoom(), capaBase.options.maxNativeZoom);
+        const div = avisoAmpliado.getContainer();
+        if (!div) return;
+        div.style.display = factor > 1 ? "" : "none";
+        div.textContent = "Imagen ampliada ×" + factor + " · sin más detalle";
+    };
+    const revisarNitidez = () => {
+        if (!map || !capaBase) return;
+        const sat = __modulo("satelite");
+        const c = map.getCenter();
+        const zona = sat.teselaDe(c.lat, c.lng, 12);
+        const clave = zona.x + "," + zona.y;
+        const aplicar = (nivel) => {
+            if (capaBase.options.maxNativeZoom !== nivel) { capaBase.options.maxNativeZoom = nivel; capaBase.redraw(); }
+            pintarAmpliacion();
+        };
+        if (nivelesPorZona[clave] !== undefined) { if (nivelesPorZona[clave] !== null) aplicar(nivelesPorZona[clave]); else pintarAmpliacion(); return; }
+        if (map.getZoom() < sat.ZOOM_NATIVO_BASE) { pintarAmpliacion(); return; }   // solo se pregunta al acercarse
+        nivelesPorZona[clave] = null;   // en curso
+        const niveles = [];
+        for (let z = sat.ZOOM_NATIVO_BASE + 1; z <= sat.ZOOM_NATIVO_TOPE; z += 1) niveles.push(z);
+        Promise.all(niveles.map(z => fetch(sat.urlDisponibilidadEsri(c.lat, c.lng, z)).then(r => r.json()).then(sat.hayImagenEsri).catch(() => null)))
+            .then(resultados => {
+                const disponibles = {};
+                niveles.forEach((z, i) => { disponibles[z] = resultados[i]; });
+                nivelesPorZona[clave] = sat.nivelNativo(disponibles);
+                aplicar(nivelesPorZona[clave]);
+            });
+    };
+    const iniciarNitidez = () => {
+        avisoAmpliado = L.control({ position: "bottomleft" });
+        avisoAmpliado.onAdd = () => {
+            const div = L.DomUtil.create("div", "mapa-aviso-ampliado");
+            div.setAttribute("role", "status");
+            div.style.display = "none";
+            return div;
+        };
+        avisoAmpliado.addTo(map);
+        map.on("zoomend moveend", revisarNitidez);
+    };
+
     addLayers = () => {
-        let Satelite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        // REQ-206: antes sin maxZoom (Leaflet lo dejaba en 18: no se podia acercar mas). Ahora hasta el nivel 21: Esri
+        // da imagen hasta su ultimo nivel en la zona (18, o 19-20 donde lo tiene) y pasado ese nivel Leaflet AMPLIA la
+        // ultima imagen (maxNativeZoom), con las parcelas y sensores alineados.
+        const sat = __modulo("satelite");
+        let Satelite = L.tileLayer(sat.ESRI_IMAGERY + '/tile/{z}/{y}/{x}', {
+            maxZoom: sat.ZOOM_MAXIMO,
+            maxNativeZoom: sat.ZOOM_NATIVO_BASE,
             attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
         }).addTo(map);
+        capaBase = Satelite;
+        map.setMaxZoom(sat.ZOOM_MAXIMO);
+        iniciarNitidez();
 
         // let Calles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         //     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -3598,7 +4223,8 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     };
 
     const initializeSystemMap = (system) => {
-        if (system.latitude != "NaN" && system.longitude != "NaN") {
+        // REQ-176: antes comparaba con el texto "NaN" (NaN != "NaN" es verdadero) y Leaflet fallaba sin coordenadas
+        if (system && __modulo("equipos").tieneUbicacion(system)) {
             // REQ-117: solo al entrar a otro equipo (los ajustes que llegan del mismo equipo no mueven el mapa)
             if (ultimoEncuadre !== system.key) {
                 map.setView([system.latitude, system.longitude], 16);
@@ -3630,6 +4256,17 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         if (m._dtaHtml === html) return;
         m._dtaHtml = html;
         m.setIcon(crearIconoDeEquipo(html));
+        marcarEquipoSeleccionado();   // REQ-189: setIcon crea un elemento nuevo
+    };
+
+    // REQ-189: el equipo seleccionado emite una onda suave en el mapa (clase en el elemento de su marcador)
+    const marcarEquipoSeleccionado = () => {
+        const actual = $scope.actualSystem && $scope.actualSystem.key;
+        Object.keys($scope.systems || {}).forEach(clave => {
+            const m = marker[clave];
+            const el = m && typeof m.getElement === "function" ? m.getElement() : null;
+            if (el) el.classList.toggle("marcador-equipo-seleccionado", clave === actual);
+        });
     };
 
     const addMarker = (campo) => {
@@ -3639,42 +4276,70 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
             marker[campo.key].setLatLng(coord);
             actualizarIconoDeEquipo(campo);
             marker[campo.key].setPopupContent(getMarkerText(campo));
+            quitarSensoresQueYaNoEstan(campo);    // REQ-178: un sensor eliminado deja el mapa sin recargar
+            agregarMarcadoresDeSensores(campo);   // REQ-176: un sensor recien agregado aparece sin recargar
             refreshSensorMapContent(campo);
             dibujarAreasDeSensores(campo);
             return;
         }
 
-        if (!marker[campo.key]) {
-            const html = htmlDeEquipo(campo);
-            marker[campo.key] = L.marker(coord, { icon: crearIconoDeEquipo(html) });
-            marker[campo.key]._dtaHtml = html;
-            map.addLayer(marker[campo.key]);
-
-            if (campo.type == "Sensor") { 
-                greenIcon = getMarkerIcon(campo.type);
-                for (let i = 0; i < campo.sensors.sensorNumber; i++) {
-                    let sensorId = "S" + i;
-                    let sensor = campo.sensors[sensorId];
-                    if (sensor.latitude && sensor.longitude) {
-                        let sensorCoord = [sensor.latitude, sensor.longitude];
-
-                        marker[sensor.id] = L.marker(sensorCoord, { icon: greenIcon });
-                        map.addLayer(marker[sensor.id]);
-
-                        // REQ-067: tocar el sensor abre su configuracion ("Editar sensor"); los datos del sensor
-                        // (antes en este marcador) se ven al tocar su parcela. Se busca el sensor vivo al tocar,
-                        // porque los datos del sistema se reemplazan con cada actualizacion.
-                        marker[sensor.id].on("click", () => {
-                            const vivo = sensorVivo(campo.key, i) || sensor;
-                            abrirEdicionDeSensor(vivo);
-                        });
-                    }
-                }
-            }
-        }
-        let text = getMarkerText(campo);
-        marker[campo.key].bindPopup(text);
+        const html = htmlDeEquipo(campo);
+        marker[campo.key] = L.marker(coord, { icon: crearIconoDeEquipo(html) });
+        marker[campo.key]._dtaHtml = html;
+        map.addLayer(marker[campo.key]);
+        // REQ-176: el menu del equipo (Historial, Sensores, Usuarios, Ajustes) se asigna ANTES de los sensores: si algo
+        // fallaba al recorrerlos (p. ej. una red nueva sin "sensors"), el icono quedaba sin menu.
+        marker[campo.key].bindPopup(getMarkerText(campo));
+        marcarEquipoSeleccionado();   // REQ-189
+        agregarMarcadoresDeSensores(campo);
         dibujarAreasDeSensores(campo);
+    };
+
+    // Marcadores de los sensores de una red que aun no estan en el mapa (REQ-067: tocar abre "Editar sensor")
+    const agregarMarcadoresDeSensores = (campo) => {
+        if (campo.type != "Sensor" || !campo.sensors) return;
+        const total = parseInt(campo.sensors.sensorNumber) || 0;
+        for (let i = 0; i < total; i++) {
+            const sensor = campo.sensors["S" + i];
+            if (!sensor || !sensor.id || marker[sensor.id] || !__modulo("equipos").tieneUbicacion(sensor)) continue;
+            greenIcon = getMarkerIcon(campo.type);
+            marker[sensor.id] = L.marker([Number(sensor.latitude), Number(sensor.longitude)], { icon: greenIcon });
+            marker[sensor.id]._dtaRed = campo.key;   // REQ-178: para quitarlo si se elimina el sensor
+            map.addLayer(marker[sensor.id]);
+            // Se busca el sensor vivo al tocar, porque los datos del sistema se reemplazan con cada actualizacion.
+            // REQ-178: por su Id (al eliminar un sensor los demas cambian de posicion S0, S1...)
+            const id = sensor.id;
+            marker[id].on("click", () => {
+                const vivo = sensorVivoPorId(campo.key, id) || sensor;
+                abrirEdicionDeSensor(vivo);
+            });
+        }
+    };
+
+    // REQ-178: quita del mapa los marcadores y parcelas de sensores que ya no estan en la red (eliminados)
+    const quitarSensoresQueYaNoEstan = (campo) => {
+        if (!map || !campo || campo.type != "Sensor") return;
+        const total = campo.sensors ? (parseInt(campo.sensors.sensorNumber) || 0) : 0;
+        const vigentes = {};
+        for (let i = 0; i < total; i++) {
+            const sensor = campo.sensors["S" + i];
+            if (sensor && sensor.id) vigentes[sensor.id] = true;
+        }
+        Object.keys(marker).forEach(id => {
+            const m = marker[id];
+            if (m && m._dtaRed === campo.key && !vigentes[id]) {
+                map.removeLayer(m);
+                delete marker[id];
+            }
+        });
+        Object.keys(poligons).forEach(capa => {
+            if (capa.indexOf(campo.key + "S") !== 0) return;
+            const resto = /^S(\d+)(-rayas)?$/.exec(capa.slice(campo.key.length));
+            if (resto && parseInt(resto[1], 10) >= total) {
+                map.removeLayer(poligons[capa]);
+                delete poligons[capa];
+            }
+        });
     };
 
     const refreshSensorMapContent = (campo) => {
@@ -3945,6 +4610,8 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
             __repo().leerLogsPorRango(sistema.key, "logs", frio.rangoDeTemporada(hoy, temporada).inicio, hoy),
             __repo().leerLogs(sistema.key, "dayLogs", 300)
         ]).then(([logs, dia]) => {
+            logs = logsV8(sistema.key, logs);   // REQ-186
+            dia = logsV8(sistema.key, dia);
             const uf = frio.acumulado(valores(logs), valores(dia), idx, hoy, temporada);
             pintar(uf === null ? "--" : uf.toFixed(0));
         }).catch(error => {
@@ -4013,7 +4680,9 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
             const rango = frio.rangoDeTemporada(primero, temporada);
             if (rango && rango.inicio < primero && $scope.actualSystem) {
                 const listaDe = r => (r && typeof r.val === "function" ? r.val() : r);
-                __repo().leerLogsPorRango($scope.actualSystem.key, "logs", rango.inicio, primero).then(previos => {
+                const claveRango = $scope.actualSystem.key;
+                __repo().leerLogsPorRango(claveRango, "logs", rango.inicio, primero).then(previos => {
+                    previos = logsV8(claveRango, previos);   // REQ-186
                     if (cacheUfHistorial.porSensor[indice] !== entrada) return;   // ya cambio el periodo
                     $scope.$evalAsync(() => { entrada.valores = frio.acumuladoPorRegistro(registros, indice, temporada, listaDe(previos)); });
                 }).catch(error => console.warn("[frio] historial sin los dias previos de la temporada:", (error && error.message) || error));
@@ -4315,6 +4984,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
                     processResultsFromSHT4Sensors(result, title, chartId, threshold, chartLabel, sensorType, weatherByDate);
                     break;
                 case "WM":
+                case "WM3":                                  // REQ-173: tensiometro de 3 mediciones
                     processResultsFromWMSensors(result, title, chartId, threshold, chartLabel, sensorType, weatherByDate);
                     break;
                 case "Psi":
@@ -4590,7 +5260,15 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
             }
             labels.push($scope.selectedTimeOption == 'DIA' ? $scope.horaDeRegistro(element.date) : date);   // REQ-124: hora legible
         });
-        chart(moisture, humidity, temp_min, temp_max, temperature, labels, title, i, threshold, chartLabel, $scope.chartType, sensorType, result, weatherByDate);
+        // REQ-175: el WM3 grafica sus 3 tensiometros (Ms1 de dataRaw; Ms2 y Ms3 de dataWM3), cada uno en agua disponible
+        let extra = [];
+        if (sensorType === 'WM3') {
+            const series = __modulo("nomenclatura").seriesWM3(result, i);
+            const aPorcentaje = cb => cbToPercent(__modulo("historial").cbValido(cb));
+            extra = [{ label: 'Agua disponible 2', data: series.ms2.map(aPorcentaje) },
+                     { label: 'Agua disponible 3', data: series.ms3.map(aPorcentaje) }];
+        }
+        chart(moisture, humidity, temp_min, temp_max, temperature, labels, title, i, threshold, chartLabel, $scope.chartType, sensorType, result, weatherByDate, extra);
     }
 
     const processResultsFromPsiSensors = (result, title, i, threshold, chartLabel, sensorType, weatherByDate) => {
@@ -4705,7 +5383,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
 
     // const chart = (moisture, humidity, temperature, labels, title, i, chartLabel, chartType = 'moisture') => {
     // Código original modificado: ahora acepta chartType para mostrar solo un gráfico
-    const chart = (moisture, humidity, temp_min, temp_max, temperature, labels, title, i, threshold, chartLabel, chartType = 'moisture', sensorType = '', logs = [], weatherByDate = {}) => {
+    const chart = (moisture, humidity, temp_min, temp_max, temperature, labels, title, i, threshold, chartLabel, chartType = 'moisture', sensorType = '', logs = [], weatherByDate = {}, extraMoisture = []) => {
         try {
             let canvas = document.getElementById(chartLabel);
             if (!canvas) return;
@@ -4730,14 +5408,24 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
                 ? humidity
                 : chartType === 'temperature'
                     ? [...temperature, ...temp_min, ...temp_max]
-                    : moisture;
+                    : [...moisture, ...[].concat(...extraMoisture.map(e => e.data))];   // REQ-175: escala con las 3 series del WM3
             const options = getOptions(title, chartType, sensorType, weatherIcons, scaleValues);
             options.plugins.chartThresholdBands = { threshold, sensorType, chartType, sensorIndex: i };
             const datosDeGrafica = getDataArray(moisture, humidity, temp_min, temp_max, temperature, labels, chartType);
             // REQ-127: en el tensiometro la serie es "Agua disponible" (en %, con su tension en cb en la informacion)
-            if (sensorType === 'WM' && chartType === 'moisture' && datosDeGrafica.datasets[0]) {
+            if ((sensorType === 'WM' || sensorType === 'WM3') && chartType === 'moisture' && datosDeGrafica.datasets[0]) {
                 datosDeGrafica.datasets[0].label = 'Agua disponible';
                 datosDeGrafica.datasets[0].aguaDisponible = true;
+                // REQ-175: WM3 = 3 series (una por tensiometro), con la misma forma y otro color
+                if (extraMoisture.length) {
+                    datosDeGrafica.datasets[0].label = 'Agua disponible 1';
+                    const COLORES_WM3 = [['rgb(255, 159, 64)', 'rgba(255, 159, 64, 0.2)'], ['rgb(153, 102, 255)', 'rgba(153, 102, 255, 0.2)']];
+                    extraMoisture.forEach((serie, k) => {
+                        const color = COLORES_WM3[k % COLORES_WM3.length];
+                        datosDeGrafica.datasets.push(Object.assign({}, datosDeGrafica.datasets[0],
+                            { label: serie.label, data: serie.data, borderColor: color[0], backgroundColor: color[1] }));
+                    });
+                }
             }
             charts[i] = new Chart(canvas, {
                 type: type,
@@ -4995,7 +5683,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
                     // Dibujar las tres franjas con etiquetas según el tipo de gráfico
                     if (esTipoNevera($scope.actualSystem.type) && (chartType === "humidity" || chartType === "temperature")) {
                         drawNeveraBands(ctx, chartArea, yScale, chartType, sensorIndex);
-                    } else if (chartType === 'moisture' && sensorType === 'WM') {
+                    } else if (chartType === 'moisture' && (sensorType === 'WM' || sensorType === 'WM3')) {
                         // REQ-126: mismas zonas que la tabla (cb): < 10 azul, < 30 verde, < 60 amarillo, 60+ rojo.
                         // El eje esta en % de agua disponible (formulas.cbToPercent: 10 cb = 80 %, 30 cb = 60 %, 60 cb = 40 %).
                         drawBand(ctx, chartArea, yScale, 80, 100, 'rgba(30, 136, 229, 0.15)', 'Saturado (< 10 cb) - No regar', 'rgba(30, 136, 229, 0.9)');
@@ -5022,7 +5710,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
                         drawBand(ctx, chartArea, yScale, 0, 40, 'rgba(255, 193, 7, 0.15)', 'Baja', 'rgba(255, 131, 7, 0.39)');
                     } else if (chartType === 'temperature') {
                         // Etiquetas para temperatura
-                        if (sensorType === 'WM' || sensorType === 'SHT4' || sensorType === 'Ms') {
+                        if ((sensorType === 'WM' || sensorType === 'WM3') || sensorType === 'SHT4' || sensorType === 'Ms') {
                             // REQ-126: umbrales del sensor (o 2 y 20 °C): < Tmin azul, entre medias verde, Tmax+ rojo
                             const tem = __modulo("historial").limitesDeTemperatura($scope.actualSystem?.sensors?.[`S${sensorIndex}`]);
                             drawBand(ctx, chartArea, yScale, tem.max, yScale.max, 'rgba(211, 47, 47, 0.15)', `Calor (≥ ${tem.max} °C)`, 'rgba(211, 47, 47, 0.9)');
@@ -5277,7 +5965,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
                 };
                 break;
             case 'moisture':
-                if (sensorType === 'WM') {
+                if ((sensorType === 'WM' || sensorType === 'WM3')) {
                     // REQ-127: eje en % de agua disponible, rotulado con su tension (cb), inversa exacta de cbToPercent
                     // (antes 50 % decia 40 cb y 10 % decia 200 cb). Un tick cada 10 %.
                     yScaleConfig =  {
@@ -5578,7 +6266,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         $scope.showWindow("sistema");
     };
 
-    const depsDeTablero = () => ({ resumen: __modulo("resumen"), panel: __modulo("panel"), humedad: __modulo("humedad"), medidor: __modulo("medidor"), geo: __modulo("geo"), frio: __modulo("frio") });   // REQ-138: frio (reposo)
+    const depsDeTablero = () => ({ cultivos: __modulo("cultivos"), decision: __modulo("decision"), agua: __modulo("agua"), estado: __modulo("estado"), resumen: __modulo("resumen"), panel: __modulo("panel"), humedad: __modulo("humedad"), medidor: __modulo("medidor"), geo: __modulo("geo"), frio: __modulo("frio") });   // REQ-138: frio (reposo)
 
     // Umbral de helada: el minimo configurado en los sensores (°C); si no hay, 2 °C.
     const umbralDeHelada = () => {
@@ -5596,7 +6284,7 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     const huellaDelTablero = () => {
         const sistemas = Object.values($scope.systems || {});
         return sistemas.map(s => s && s.log).concat(sistemas, sistemas.map(s => s && s.status), sistemas.map(s => s && s.plots),
-            sistemas.map(s => s && s.sensors), [pronosticoNoche, eventosDelDia, bandejaLista, $scope.sinEquipos, new Date().toDateString()]);
+            sistemas.map(s => s && s.sensors), [pronosticoNoche, pronosticoClima, meteoDiario, registrosDeRiego, climaPorCelda, climaPorEstacion, ndviPorParcela, eventosDelDia, bandejaLista, $scope.sinEquipos, $scope.listOfCultures, new Date().toDateString()]);
     };
     const actualizarTablero = () => {
         const huella = huellaDelTablero();
@@ -5604,8 +6292,11 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         if (previa && previa.length === huella.length && previa.every((v, i) => v === huella[i])) return;
         const tablero = __modulo("tablero");
         const umbral = umbralDeHelada();
-        const datos = tablero.tablero($scope.systems, depsDeTablero(), { resumenDe: $scope.resumenDeEquipo, pronostico: pronosticoNoche, umbralHelada: umbral,
+        const datos = tablero.tablero($scope.systems, depsDeTablero(), { resumenDe: $scope.resumenDeEquipo, pronostico: pronosticoNoche, clima: pronosticoClima, meteoDiario, registrosDeRiego, climaPorCelda, climaPorEstacion, ndviPorParcela, umbralHelada: umbral, catalogoCultivos: $scope.listOfCultures,   // REQ-207
+           
             sinEquipos: !!$scope.sinEquipos, instalada: appInstalada(), ahora: Date.now(), notificaciones: bandejaLista });   // REQ-156: plagas
+        pedirDatosDeParcelas(datos.parcelasGeo || []);   // REQ-195: clima por zona, estacion y NDVI de cada parcela
+        if ((datos.parcelasGeo || []).length) cargarCultivosSiFaltan();   // REQ-207: Kc y NDVI esperado de cada cultivo
         cacheTablero = {
             huella,
             datos,
@@ -5642,6 +6333,125 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
 
     // Pronostico de la noche (Open-Meteo, gratuito): en la ubicacion del primer equipo con coordenadas; cada 3 h.
     let pronosticoNoche = null;
+    let pronosticoClima = null;   // REQ-193: calor, lluvia y viento de las proximas 24 h
+    let meteoDiario = null;       // REQ-194: { et0, lluvia, dias } (mm, sumas de los ultimos 3 dias) de Open-Meteo
+    // REQ-194: registros de los ultimos 3 dias y de hoy de los pivotes con caudal (una vez cada 30 min por equipo). Objeto nuevo en cada
+    // cambio para que el resumen lo note (huella).
+    let registrosDeRiego = {};
+
+    // ===================== REQ-195: datos de cada parcela para el motor de decision =====================
+    // Objetos nuevos en cada cambio (la huella del resumen los compara por referencia).
+    let climaPorCelda = {};      // "lat,lng" (0.1°) -> { et0Hoy, lluviaProx, lluvia24 } (Open-Meteo)
+    let climaPorEstacion = {};   // clave de la red -> { et0, lluvia, nombre } (estacion asociada, WS/meteo)
+    let ndviPorParcela = {};     // id de la parcela -> { valor, fecha }
+    const climaPedido = {}, estacionesPedidas = {}, ndviPedido = {};
+    let ndviEnCurso = 0;
+    const NDVI_VIGENCIA = 3 * 86400000, NDVI_MAXIMO_POR_SESION = 30;
+    const guardarLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } };
+    const leerLocal = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+    const fechaCorta = ms => { const d = new Date(ms); return d.getDate() + " " + ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][d.getMonth()]; };
+
+    const pedirClimaDeCeldas = (celdas) => {
+        const nuevas = celdas.filter(c => !climaPedido[c] || Date.now() - climaPedido[c] > 3 * 3600000).slice(0, 40);
+        if (!nuevas.length) return;
+        nuevas.forEach(c => { climaPedido[c] = Date.now(); });
+        const lat = nuevas.map(c => c.split(",")[0]).join(","), lng = nuevas.map(c => c.split(",")[1]).join(",");
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
+            "&daily=et0_fao_evapotranspiration,precipitation_sum&past_days=1&forecast_days=4&timeformat=unixtime&timezone=auto";
+        fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status))).then(datos => {
+            const lista = Array.isArray(datos) ? datos : [datos];
+            const nuevo = Object.assign({}, climaPorCelda);
+            lista.forEach((d, i) => {
+                const dia = (d && d.daily) || {};
+                const et0 = (dia.et0_fao_evapotranspiration || []).map(Number), lluvia = (dia.precipitation_sum || []).map(Number);
+                // con past_days=1: [ayer, hoy, mañana, ...]
+                const prox = lluvia.slice(1, 4).filter(isFinite);
+                nuevo[nuevas[i]] = { et0Hoy: et0[1], lluvia24: lluvia[1], lluviaProx: prox.length ? prox.reduce((a, b) => a + b, 0) : NaN };
+            });
+            $scope.$evalAsync(() => { climaPorCelda = nuevo; });
+        }).catch(error => {
+            nuevas.forEach(c => { climaPedido[c] = Date.now() - 2.5 * 3600000; });
+            console.warn("[decision] sin clima por zona:", (error && error.message) || error);
+        });
+    };
+
+    // Estacion asociada (REQ-188 weatherSource "station"): ET0 medida de los ultimos dias en WS/meteo
+    const pedirEstacionesDeRedes = () => {
+        Object.values($scope.systems || {}).forEach(red => {
+            if (!red || red.type != "Sensor" || __modulo("estaciones").fuenteMeteo(red) !== "station" || !red.station || !red.station.id) return;
+            if (estacionesPedidas[red.key] && Date.now() - estacionesPedidas[red.key] < 6 * 3600000) return;
+            estacionesPedidas[red.key] = Date.now();
+            const est = reglasEstaciones();
+            consultarEstacion(red.station, est.diasAntes(new Date(), 3), est.fechaIso()).then(({ filas }) => {
+                const conEto = (filas || []).filter(f => f && isFinite(Number(f.eto)) && f.eto !== null);
+                if (!conEto.length) return;
+                const ultima = conEto[conEto.length - 1];
+                const lluvia = (filas || []).map(f => Number(f && f.pret)).filter(isFinite).reduce((a, b) => a + b, 0);
+                $scope.$evalAsync(() => { climaPorEstacion = Object.assign({}, climaPorEstacion, { [red.key]: { et0: Number(ultima.eto), lluvia, nombre: red.station.name || red.station.id } }); });
+            }).catch(error => console.warn("[decision] sin datos de la estacion:", (error && error.message) || error));
+        });
+    };
+
+    // NDVI promedio de cada parcela (Sentinel-2, servicio de Esri): guardado 3 dias en este dispositivo, uno a la vez
+    const pedirNdviDeParcelas = (parcelas) => {
+        const sat = __modulo("satelite");
+        const nuevo = {};
+        parcelas.forEach(p => {
+            const guardado = leerLocal("dta-ndvi:" + p.id);
+            if (guardado && Date.now() - guardado.t < NDVI_VIGENCIA && !ndviPorParcela[p.id]) nuevo[p.id] = guardado;
+        });
+        if (Object.keys(nuevo).length) $scope.$evalAsync(() => { ndviPorParcela = Object.assign({}, ndviPorParcela, nuevo); });
+        const pendientes = parcelas.filter(p => !nuevo[p.id] && !ndviPorParcela[p.id] && !ndviPedido[p.id] && sat.urlNdviPromedio(p));
+        const siguiente = () => {
+            if (ndviEnCurso >= NDVI_MAXIMO_POR_SESION) return;
+            const p = pendientes.shift();
+            if (!p) return;
+            ndviPedido[p.id] = true;
+            ndviEnCurso += 1;
+            const anillo = sat.anilloDeArea(p);
+            Promise.all([
+                fetch(sat.urlNdviPromedio(p)).then(r => r.json()),
+                fetch(sat.urlFechaReciente(sat.cajaDeAnillo(anillo))).then(r => r.json()).catch(() => null)
+            ]).then(([estadistica, fecha]) => {
+                const valor = sat.ndviDeRespuesta(estadistica);
+                if (valor === null) return;
+                const ms = sat.fechaDeRespuesta(fecha);
+                const dato = { valor, fecha: ms ? "imagen del " + fechaCorta(ms) : "", t: Date.now() };
+                guardarLocal("dta-ndvi:" + p.id, dato);
+                $scope.$evalAsync(() => { ndviPorParcela = Object.assign({}, ndviPorParcela, { [p.id]: dato }); });
+            }).catch(error => console.warn("[decision] sin NDVI:", (error && error.message) || error))
+              .then(() => setTimeout(siguiente, 400));
+        };
+        siguiente();
+    };
+
+    let ultimaHuellaParcelas = "";
+    const pedirDatosDeParcelas = (parcelas) => {
+        const huella = parcelas.map(p => p.id).join("|");
+        const decision = __modulo("decision");
+        const celdas = parcelas.map(p => decision.celda(Number(p.lat), Number(p.lng))).filter(Boolean).filter((c, i, l) => l.indexOf(c) === i);
+        setTimeout(() => {
+            pedirClimaDeCeldas(celdas);
+            pedirEstacionesDeRedes();
+            if (huella !== ultimaHuellaParcelas) { ultimaHuellaParcelas = huella; pedirNdviDeParcelas(parcelas); }
+        }, 0);
+    };
+    const riegoPedido = {};
+    const pedirRegistrosDeRiego = (sistema, clave) => {
+        if (!sistema || (sistema.type != "PC" && sistema.type != "PL")) return;
+        if (__modulo("tablero").caudalM3h(sistema.caudal, sistema.caudalUnidad) === null) return;
+        if (riegoPedido[clave] && Date.now() - riegoPedido[clave] < 30 * 60000) return;
+        riegoPedido[clave] = Date.now();
+        const dia = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+        const hoy = new Date(), desde = new Date(hoy.getTime() - __modulo("agua").DIAS_VENTANA * 86400000);
+        __repo().leerLogsPorRango(clave, "logs", dia(desde), dia(hoy)).then(crudo => {
+            const valores = crudo && typeof crudo.val === "function" ? crudo.val() : crudo;
+            $scope.$evalAsync(() => { registrosDeRiego = Object.assign({}, registrosDeRiego, { [clave]: valores || {} }); });
+        }).catch(error => {
+            riegoPedido[clave] = Date.now() - 25 * 60000;   // reintentar en 5 min
+            console.warn("[resumen] sin registros de riego:", (error && error.message) || error);
+        });
+    };
     let pronosticoPedido = 0;
     const pedirPronostico = () => {
         if (Date.now() - pronosticoPedido < 3 * 3600000) return;
@@ -5652,11 +6462,21 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         if (!base) return;
         pronosticoPedido = Date.now();
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${Number(base.latitude).toFixed(3)}&longitude=${Number(base.longitude).toFixed(3)}` +
-            "&hourly=temperature_2m&forecast_days=2&timeformat=unixtime&timezone=auto";
+            "&hourly=temperature_2m,precipitation,precipitation_probability,wind_speed_10m&daily=et0_fao_evapotranspiration,precipitation_sum" +
+            "&past_days=3&forecast_days=2&timeformat=unixtime&timezone=auto";   // REQ-194: ET0 y lluvia de los ultimos 3 dias
         fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status))).then(datos => {
             const horas = ((datos.hourly && datos.hourly.time) || []).map(t => t * 1000);
             const minima = __modulo("tablero").minimaDeLaNoche(horas, (datos.hourly && datos.hourly.temperature_2m) || [], Date.now());
-            $scope.$evalAsync(() => { pronosticoNoche = minima; });
+            const h = datos.hourly || {};
+            const clima = __modulo("tablero").riesgosDelClima(horas, { temperatura: h.temperature_2m, lluvia: h.precipitation,
+                probLluvia: h.precipitation_probability, viento: h.wind_speed_10m }, Date.now());
+            const d = datos.daily || {};
+            // con past_days=3 los tres primeros dias son los pasados completos
+            const n = __modulo("agua").DIAS_VENTANA;
+            const suma = lista => (lista || []).slice(0, n).map(Number).reduce((t, v) => (isFinite(v) && isFinite(t) ? t + v : NaN), 0);
+            const pasados = { et0: suma(d.et0_fao_evapotranspiration), lluvia: suma(d.precipitation_sum), dias: n };
+            const completos = (d.et0_fao_evapotranspiration || []).length >= n;
+            $scope.$evalAsync(() => { pronosticoNoche = minima; pronosticoClima = clima; meteoDiario = completos && isFinite(pasados.et0) ? pasados : null; });
         }).catch(error => {
             pronosticoPedido = Date.now() - 2.5 * 3600000;   // reintentar en 30 min
             console.warn("[resumen] sin pronostico:", error);
@@ -5719,7 +6539,35 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
     document.addEventListener("visibilitychange", () => { if (!document.hidden) recogerNotificacionesPendientes(); });
 
     /** Abre la ventana: muestra las sin leer de este momento y las pasa al historial (el boton flotante se oculta). */
+    // REQ-181: Sin leer e Historial como acordeon; cada vez que se abre la ventana: Sin leer abierto, Historial cerrado
+    $scope.seccionesBandeja = { sinLeer: true, historial: false };
+    $scope.alternarSeccionBandeja = (seccion) => { $scope.seccionesBandeja[seccion] = !$scope.seccionesBandeja[seccion]; };
+
+    // REQ-181: "Avisos de todos los equipos" (solo administrador y desarrollador; apagado por defecto, en este dispositivo)
+    const perfilPropio = () => {
+        const correo = $scope.authUser && $scope.authUser.email ? convertDotToDash($scope.authUser.email) : null;
+        const u = correo && $scope.userLocations && $scope.userLocations[correo];
+        return (u && u.profile) || $scope.userProfile;
+    };
+    const claveAvisosDeTodos = () => "avisosTodosLosEquipos:" + (($scope.authUser && $scope.authUser.email) || "");
+    $scope.accedeATodosLosEquipos = () => __modulo("roles").accedeATodos(perfilPropio());
+    $scope.avisosDeTodos = () => {
+        try { return localStorage.getItem(claveAvisosDeTodos()) === "true"; } catch (error) { return false; }
+    };
+    $scope.alternarAvisosDeTodos = () => {
+        try { localStorage.setItem(claveAvisosDeTodos(), String(!$scope.avisosDeTodos())); } catch (error) { /* sin localStorage */ }
+    };
+    // Avisos locales de un equipo: siempre, salvo administrador/desarrollador en equipos a los que no esta vinculado
+    // (los ve por su rol) con el interruptor apagado.
+    const avisosPermitidos = (clave) => {
+        if (!$scope.accedeATodosLosEquipos() || $scope.avisosDeTodos()) return true;
+        const correo = $scope.authUser && $scope.authUser.email ? convertDotToDash($scope.authUser.email) : null;
+        const u = correo && $scope.userLocations && $scope.userLocations[correo];
+        return !!(u && u.systems && u.systems[clave]);
+    };
+
     $scope.abrirNotificaciones = () => {
+        $scope.seccionesBandeja = { sinLeer: true, historial: false };
         cargarBandeja();
         $scope.bandejaVista = __modulo("notificaciones").separar(bandejaLista);
         bandejaLista = __modulo("notificaciones").marcarLeidas(bandejaLista);
@@ -5750,6 +6598,10 @@ app.controller("ControladorPrincipal", function ($scope, $timeout) {
         }
         if (!String($scope.newUserName || "").trim()) {
             $scope.invitacionError = "Escribe el nombre de la persona.";
+            return false;
+        }
+        if (reglasRoles().INVITABLES.indexOf($scope.newUserRole) < 0) {   // REQ-180: administrador/desarrollador no se invitan
+            $scope.invitacionError = "Elige un rol.";
             return false;
         }
         $scope.invitacionError = null;

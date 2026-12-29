@@ -1,0 +1,306 @@
+[
+ {
+  "id": "AGZCH",
+  "name": "Abraham González",
+  "municipio": "Guerrero",
+  "latitude": 28.481667,
+  "longitude": -107.482778,
+  "altitude": 2020,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "BACCH",
+  "name": "Bachíniva",
+  "municipio": "Bachíniva",
+  "latitude": 28.771667,
+  "longitude": -107.255556,
+  "altitude": 1980,
+  "ultima": "2026-12-16"
+ },
+ {
+  "id": "BSSCH",
+  "name": "Basaseachi",
+  "municipio": "Ocampo",
+  "latitude": 28.208889,
+  "longitude": -108.206389,
+  "altitude": 2100,
+  "ultima": "2026-12-18"
+ },
+ {
+  "id": "CHACH",
+  "name": "Ciudad Chihuahua",
+  "municipio": "Chihuahua",
+  "latitude": 28.656944,
+  "longitude": -106.085278,
+  "altitude": 1430,
+  "ultima": "2026-02-07"
+ },
+ {
+  "id": "BTPCH",
+  "name": "Batopilas",
+  "municipio": "Batopilas de Manuel Gómez Morín",
+  "latitude": 27.033611,
+  "longitude": -107.723611,
+  "altitude": 565,
+  "ultima": "2026-12-18"
+ },
+ {
+  "id": "CDLCH",
+  "name": "Ciudad Delicias",
+  "municipio": "Delicias",
+  "latitude": 28.210833,
+  "longitude": -105.446944,
+  "altitude": 1173,
+  "ultima": "2026-10-27"
+ },
+ {
+  "id": "CAGCH",
+  "name": "Observatorio de Nuevo Casas Grandes",
+  "municipio": "Nuevo Casas Grandes",
+  "latitude": 30.376667,
+  "longitude": -107.930833,
+  "altitude": 1562,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "CHUCH",
+  "name": "Chihuahua",
+  "municipio": "Chihuahua",
+  "latitude": 28.570556,
+  "longitude": -106.167778,
+  "altitude": 1900,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "CJZCH",
+  "name": "Ciudad Juárez",
+  "municipio": "Juárez",
+  "latitude": 31.736667,
+  "longitude": -106.400278,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "CNDCH",
+  "name": "Chínipas",
+  "municipio": "Chínipas",
+  "latitude": 27.416667,
+  "longitude": -108.541667,
+  "altitude": 490,
+  "ultima": "2026-12-19"
+ },
+ {
+  "id": "CRLCH",
+  "name": "Creel",
+  "municipio": "Bocoyna",
+  "latitude": 27.75,
+  "longitude": -107.633333,
+  "altitude": 2300,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "ERECH",
+  "name": "El Rejón",
+  "municipio": "Chihuahua",
+  "latitude": 28.614722,
+  "longitude": -106.119444,
+  "altitude": 1480,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "GRCCH",
+  "name": "Guerachi",
+  "municipio": "Guachochi",
+  "latitude": 26.813056,
+  "longitude": -107.072778,
+  "altitude": 2430,
+  "ultima": "2026-12-18"
+ },
+ {
+  "id": "FIMCH",
+  "name": "Las Vírgenes",
+  "municipio": "Rosales",
+  "latitude": 28.166111,
+  "longitude": -105.628889,
+  "altitude": 1300,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "GPCCH",
+  "name": "Guapoca",
+  "municipio": "Madera",
+  "latitude": 29.2,
+  "longitude": -108.3,
+  "altitude": 1260,
+  "ultima": "2026-12-18"
+ },
+ {
+  "id": "GUACH",
+  "name": "Guachochic",
+  "municipio": "Guachochi",
+  "latitude": 26.816667,
+  "longitude": -107.066667,
+  "altitude": 2400,
+  "ultima": "2026-11-10"
+ },
+ {
+  "id": "IGNCH",
+  "name": "San Ignacio",
+  "municipio": "Batopilas de Manuel Gómez Morín",
+  "latitude": 26.870833,
+  "longitude": -107.879167,
+  "altitude": 501,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "JMNCH",
+  "name": "Jiménez",
+  "municipio": "Jiménez",
+  "latitude": 27.126667,
+  "longitude": -104.912778,
+  "altitude": 1479,
+  "ultima": "2026-10-03"
+ },
+ {
+  "id": "LBQCH",
+  "name": "La Boquilla",
+  "municipio": "San Francisco de Conchos",
+  "latitude": 27.544722,
+  "longitude": -105.414167,
+  "altitude": 1323,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "LJTCH",
+  "name": "Lajitas",
+  "municipio": "Morelos",
+  "latitude": 26.6,
+  "longitude": -107.8,
+  "altitude": 1600,
+  "ultima": "2026-01-31"
+ },
+ {
+  "id": "LJSCH",
+  "name": "Las Lajas",
+  "municipio": "Buenaventura",
+  "latitude": 29.88,
+  "longitude": -107.025833,
+  "altitude": 1565,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "LLNCH",
+  "name": "El Granero",
+  "municipio": "Aldama",
+  "latitude": 28.984444,
+  "longitude": -105.28,
+  "altitude": 1055,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "NRGCH",
+  "name": "Norogachi",
+  "municipio": "Guachochi",
+  "latitude": 27.25,
+  "longitude": -107.133333,
+  "altitude": 2015,
+  "ultima": "2026-07-07"
+ },
+ {
+  "id": "OJNCH",
+  "name": "Ojinaga",
+  "municipio": "Ojinaga",
+  "latitude": 29.565,
+  "longitude": -104.410833,
+  "altitude": 739,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "PRRCH",
+  "name": "Observatorio de Parral",
+  "municipio": "Hidalgo del Parral",
+  "latitude": 26.917778,
+  "longitude": -105.675556,
+  "altitude": 1905,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "QIJCH",
+  "name": "Observatorio de Chihuahua",
+  "municipio": "Chihuahua",
+  "latitude": 28.656944,
+  "longitude": -106.085556,
+  "altitude": 1418,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "RVGCH",
+  "name": "El Vergel",
+  "municipio": "Balleza",
+  "latitude": 26.466667,
+  "longitude": -106.383333,
+  "altitude": 2240,
+  "ultima": "2026-04-16"
+ },
+ {
+  "id": "TB2CH",
+  "name": "Tubares 2",
+  "municipio": "Urique",
+  "latitude": 26.9425,
+  "longitude": -107.973333,
+  "ultima": "2026-08-21"
+ },
+ {
+  "id": "TMCCH",
+  "name": "Observatorio de Temósachic",
+  "municipio": "Temósachic",
+  "latitude": 28.95,
+  "longitude": -107.85,
+  "altitude": 1900,
+  "ultima": "2026-12-18"
+ },
+ {
+  "id": "TNTCH",
+  "name": "El Tintero",
+  "municipio": "Buenaventura",
+  "latitude": 29.5625,
+  "longitude": -107.384167,
+  "altitude": 1729,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "URECH",
+  "name": "Urique",
+  "municipio": "Urique",
+  "latitude": 27.216667,
+  "longitude": -107.9125,
+  "altitude": 599,
+  "ultima": "2026-12-20"
+ },
+ {
+  "id": "VICCH",
+  "name": "Villa Coronado",
+  "municipio": "Coronado",
+  "latitude": 26.738611,
+  "longitude": -105.16,
+  "altitude": 1556,
+  "ultima": "2026-10-28"
+ },
+ {
+  "id": "YEPCH",
+  "name": "Yepachic",
+  "municipio": "Madera",
+  "latitude": 29.666667,
+  "longitude": -108.166667,
+  "altitude": 1800,
+  "ultima": "2026-12-18"
+ },
+ {
+  "id": "VZRCH",
+  "name": "Valle de Zaragoza",
+  "municipio": "Valle de Zaragoza",
+  "latitude": 27.454444,
+  "longitude": -105.806944,
+  "altitude": 1700,
+  "ultima": "2026-12-17"
+ }
+]

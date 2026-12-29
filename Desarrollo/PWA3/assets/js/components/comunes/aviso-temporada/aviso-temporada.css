@@ -1,0 +1,55 @@
+/* REQ-208: aviso de temporada al iniciar la app */
+.aviso-temporada {
+    position: fixed;
+    inset: 0;
+    z-index: 3500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: rgba(4, 10, 24, 0.78);
+    animation: aviso-aparecer 0.35s ease both;
+}
+@keyframes aviso-aparecer { from { opacity: 0; } to { opacity: 1; } }
+.aviso-temporada-hoja {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(92vw, 520px, calc((100dvh - 110px) * 0.8));
+    overflow: hidden;
+    border-radius: 16px;
+    background: #0b1530;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+    animation: aviso-subir 0.4s ease both;
+}
+@keyframes aviso-subir { from { transform: translateY(16px) scale(0.98); } to { transform: none; } }
+.aviso-temporada-imagen { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+.aviso-temporada-x {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50% !important;
+    background: rgba(0, 0, 0, 0.45);
+    color: #ffffff;
+    font-size: 26px;
+    line-height: 36px;
+    cursor: pointer;
+}
+.aviso-temporada-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: #0b1530; }
+.aviso-temporada-check { margin: 0; color: #cfd8e6; font-size: 0.9rem; cursor: pointer; }
+.aviso-temporada-check input[type="checkbox"].filled-in + span { color: #cfd8e6; }
+.aviso-temporada-cerrar {
+    padding: 8px 22px;
+    border: 0;
+    border-radius: 999px !important;
+    background: #fdf3dc;
+    color: #0b1530;
+    font-weight: 700;
+    cursor: pointer;
+}
+.aviso-temporada-x:focus-visible, .aviso-temporada-cerrar:focus-visible { outline: 2px solid #fdf3dc; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .aviso-temporada, .aviso-temporada-hoja { animation: none; } }

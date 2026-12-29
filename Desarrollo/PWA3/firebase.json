@@ -17,6 +17,7 @@
       "src/**",
       "dataconnect/**",
       "models/**",
+      "datos/**",
       "server-https.js",
       "deploy*.bat",
       "**/*.bat",

@@ -73,7 +73,8 @@ function cargarCoreConScope() {
   const $scope = { actualSystem: { type: "Sensor" } };
   const avisos = [];
   const window = { M: { toast: (o) => avisos.push(o.html) } };
-  new Function("$scope", "window", "M", "cerrarModal", "__modulo", codigo)($scope, window, window.M, () => {}, () => ({}));
+  new Function("$scope", "window", "M", "cerrarModal", "__modulo", codigo)($scope, window, window.M, () => {},
+    (n) => n === "equipos" ? require("../../assets/js/logic/equipos.js") : ({}));
   return { $scope, avisos };
 }
 
@@ -116,6 +117,10 @@ test("REQ-163 Agregar equipo: sin tipo no se navega; sin nombre e identificacion
   Object.assign($scope.newDevice, { name: "Pivote Norte", key: "123" });
   $scope.irAPasoEquipo(2);
   assert.equal($scope.steep, 2);
+  // REQ-176: la ubicacion es obligatoria para agregar el equipo
+  assert.equal($scope.faltaEnEquipo($scope.newDevice), "ubicación");
+  Object.assign($scope.newDevice, { latitude: 28.63, longitude: -106.07 });
+  assert.equal($scope.faltaEnEquipo($scope.newDevice), "");
   const m = HTML.slice(HTML.indexOf('<div id="modalNuevoEquipo"'));
   assert.match(m, /ng-click="irAPasoEquipo\(steep \+ 1\)" ng-class="\{ disabled: !puedeIrPasoEquipo\(steep \+ 1\) \}"/);
   assert.match(HTML, /href="#modalNuevoSensor" ng-click="iniciarNuevoSensor\(\)"/);

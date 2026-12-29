@@ -247,7 +247,8 @@ test("REQ-052 mapa: parcelas y areas de sensores sombreadas por humedad; tocar a
   assert.match(CORE, /\$scope\.setEditPlanEstacionario\(idx\);\s*abrirModal\("modalEditRiegoEstacionario"\);/);
   // REQ-067: se intercambiaron las acciones: el area del sensor muestra sus datos y el marcador abre "Editar sensor".
   assert.match(CORE, /poligons\[capa\]\.bindPopup\(\(\) => fichaDeSensor\(/);
-  assert.match(CORE, /marker\[sensor\.id\]\.on\("click", \(\) => \{\s*const vivo = sensorVivo\(campo\.key, i\) \|\| sensor;\s*abrirEdicionDeSensor\(vivo\);/);
+  // REQ-178: el sensor vivo se busca por su Id (antes por su posicion)
+  assert.match(CORE, /marker\[id\]\.on\("click", \(\) => \{\s*const vivo = sensorVivoPorId\(campo\.key, id\) \|\| sensor;\s*abrirEdicionDeSensor\(vivo\);/);
   assert.match(CORE, /\$scope\.editSensor\(sensor\);\s*abrirModal\("modalEditSensor"\);/);
   assert.match(CORE, /fillColor: estado\.color/);
   assert.match(CORE, /leyendaHumedad\(\);/);
@@ -277,8 +278,8 @@ test("REQ-054 alertas: umbrales separados con su accion (segun el tipo de sensor
       }
     }
     // Humedad: WM (centibares) al reves que los sensores en % (igual que functions/index.js).
-    assert.match(HTML, new RegExp('for="' + prefijo + "HMinValue\" class=\"alerta-etiqueta\">\\{\\{ " + modelo + "\\.type == 'WM' \\? 'No regar' : " + modelo + "\\.type == 'SHT2' \\? 'Humedad baja' : 'Regar' \\}\\}"));   // REQ-145: SHT2 = humedad relativa
-    assert.match(HTML, new RegExp('for="' + prefijo + "HMaxValue\" class=\"alerta-etiqueta\">\\{\\{ " + modelo + "\\.type == 'WM' \\? 'Regar' : " + modelo + "\\.type == 'SHT2' \\? 'Humedad alta' : 'No regar' \\}\\}"));
+    assert.match(HTML, new RegExp('for="' + prefijo + "HMinValue\" class=\"alerta-etiqueta\">\\{\\{ " + "\\(" + modelo + "\\.type == 'WM' \\|\\| " + modelo + "\\.type == 'WM3'\\) \\? 'No regar' : " + modelo + "\\.type == 'SHT2' \\? 'Humedad baja' : 'Regar' \\}\\}"));   // REQ-145: SHT2 = humedad relativa
+    assert.match(HTML, new RegExp('for="' + prefijo + "HMaxValue\" class=\"alerta-etiqueta\">\\{\\{ " + "\\(" + modelo + "\\.type == 'WM' \\|\\| " + modelo + "\\.type == 'WM3'\\) \\? 'Regar' : " + modelo + "\\.type == 'SHT2' \\? 'Humedad alta' : 'No regar' \\}\\}"));
     assert.match(HTML, new RegExp('for="' + prefijo + "TMinValue\" class=\"alerta-etiqueta\">\\{\\{ " + modelo + "\\.type == 'SHT2' \\? 'Mínima' : 'Helada' \\}\\}<"));
     assert.match(HTML, new RegExp('for="' + prefijo + "TMaxValue\" class=\"alerta-etiqueta\">\\{\\{ " + modelo + "\\.type == 'SHT2' \\? 'Máxima' : 'Exceso de calor' \\}\\}<"));
     // La helada admite valores bajo cero; REQ-066: en la unidad del sistema y guardada en °C.

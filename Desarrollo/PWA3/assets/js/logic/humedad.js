@@ -21,7 +21,7 @@
     "use strict";
 
     var VALORES_POR_SENSOR = 8;
-    var TIPOS_CON_HUMEDAD = ["Ms", "SHT4", "WM", "NPKML", "NPK"];
+    var TIPOS_CON_HUMEDAD = ["Ms", "SHT4", "WM", "WM3", "NPKML", "NPK"];   // REQ-173: WM3 (Ms1)
 
     var ESTADOS = {
         seco: { estado: "seco", texto: "Seco", color: "#e53935", fondo: "#ff000080" },
@@ -44,9 +44,10 @@
     function estadoHumedad(sensor, valor) {
         var tipo = sensor && sensor.type;
         var v = entero(valor, null);
-        var unidad = tipo === "WM" ? "cb" : "%";
+        var tension = tipo === "WM" || tipo === "WM3";            // REQ-173: el WM3 es un tensiometro
+        var unidad = tension ? "cb" : "%";
         if (v === null || v === -99) return copia(ESTADOS.sinDato, null, unidad);
-        if (tipo === "WM") {
+        if (tension) {
             if (v <= 10) return copia(ESTADOS.saturado, v, unidad);
             if (v <= 60) return copia(ESTADOS.adecuado, v, unidad);
             return copia(ESTADOS.seco, v, unidad);
@@ -116,6 +117,41 @@
         return { ms: numeroOnulo(d[base]), hr: numeroOnulo(d[base + 1]), t: numeroOnulo(d[base + 4]), bateria: numeroOnulo(d[base + 7]) };
     }
 
+    var TIPOS_PRESION = { Psi: true, PT: true, PSI: true };
+    var TIPOS_CAUDAL = { Fl: true };
+    var TIPOS_AMBIENTE = { HT: true, SHT2: true, Tr: true };
+
+    function temperaturaTexto(t, enC) {
+        return t === null ? "--" : Math.round(enC ? t : t * 9 / 5 + 32) + (enC ? " °C" : " °F");
+    }
+
+    function conDecimal(n) {
+        return Math.round(n * 10) / 10;
+    }
+
+    /**
+     * REQ-187: textos de la etiqueta flotante del sensor en el mapa, según lo que mide (antes todos decían temperatura y
+     * zona de humedad del suelo, así un sensor de presión salía como "-- Humedad adecuada").
+     *   Presión (Psi/PT): "42 psi" · "Presión"   |  sin lectura: "Presión no medida"
+     *   Caudal (Fl):      "18.5 L/min" · "Caudal" |  sin lectura: "Caudal no medido"
+     *   Ambiente (HT, SHT2, Tr): temperatura · "Hr 55 %"  |  sin Hr: "Humedad no medida"
+     *   Suelo (WM, WM3, SHT4, Ms, NPK...): temperatura · zona de humedad del suelo (escala(sensor, ms).etiqueta)
+     * @returns {{ principal: string, secundario: string }} (principal vacío = no se muestra)
+     */
+    function etiquetaFlotante(sensor, valores, enC, escala) {
+        var tipo = sensor && sensor.type;
+        var v = valores || {};
+        var ms = v.ms !== null && v.ms !== undefined && v.ms >= 0 ? v.ms : null;   // -1 = falla
+        if (TIPOS_PRESION[tipo]) return ms === null ? { principal: "", secundario: "Presión no medida" } : { principal: conDecimal(ms) + " psi", secundario: "Presión" };
+        if (TIPOS_CAUDAL[tipo]) return ms === null ? { principal: "", secundario: "Caudal no medido" } : { principal: conDecimal(ms) + " L/min", secundario: "Caudal" };
+        var principal = temperaturaTexto(v.t === undefined ? null : v.t, enC);
+        if (TIPOS_AMBIENTE[tipo]) {
+            var hr = v.hr !== null && v.hr !== undefined && v.hr >= 0 ? v.hr : null;
+            return { principal: principal, secundario: hr === null ? "Humedad no medida" : "Hr " + Math.round(hr) + " %" };
+        }
+        return { principal: principal, secundario: v.ms === null || v.ms === undefined ? "Sin lectura" : escala(sensor, v.ms).etiqueta };
+    }
+
     /** Para la leyenda del mapa. */
     function leyenda() {
         return [ESTADOS.seco, ESTADOS.adecuado, ESTADOS.saturado, ESTADOS.sinDato].map(function (e) {
@@ -127,6 +163,7 @@
         estadoHumedad: estadoHumedad,
         datosCrudos: datosCrudos,
         valoresDeSensor: valoresDeSensor,
+        etiquetaFlotante: etiquetaFlotante,
         sensoresDeRed: sensoresDeRed,
         estadoEnRed: estadoEnRed,
         estadoDeParcela: estadoDeParcela,

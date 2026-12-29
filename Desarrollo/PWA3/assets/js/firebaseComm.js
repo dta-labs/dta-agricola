@@ -52,6 +52,42 @@ function loadUserLocations(email) {
     });
 }
 
+/**
+ * REQ-180: claves de TODOS los equipos (administrador y desarrollador, que no estan vinculados a ninguno).
+ * 1) /systems.json?shallow=true (solo las claves; las reglas solo lo permiten a quien tiene profile.role de
+ *    administrador o desarrollador). 2) Si falla: la union de users/{*}/systems.
+ */
+function listarTodosLosSistemas() {
+    const porRest = () => {
+        const usuario = firebase.auth().currentUser;
+        if (!usuario || typeof fetch !== "function") return Promise.reject(new Error("sin sesion o sin fetch"));
+        // sin respuesta en 8 s se usa la otra via (una red colgada no debe dejar la app sin equipos)
+        const control = typeof AbortController === "function" ? new AbortController() : null;
+        const espera = setTimeout(() => { if (control) control.abort(); }, 8000);
+        return usuario.getIdToken()
+            .then(token => fetch(config.databaseURL + "/systems.json?shallow=true&auth=" + encodeURIComponent(token),
+                control ? { signal: control.signal } : undefined))
+            .then(respuesta => {
+                if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
+                return respuesta.json();
+            })
+            .then(valor => Object.keys(valor || {}))
+            .finally(() => clearTimeout(espera));
+    };
+    const porUsuarios = () => firebase.database().ref("users").once("value").then(snapshot => {
+        const claves = new Set();
+        snapshot.forEach(usuario => {
+            const sistemas = usuario.child("systems").val();
+            Object.keys(sistemas || {}).forEach(clave => claves.add(clave));
+        });
+        return Array.from(claves);
+    });
+    return porRest().catch(error => {
+        console.warn("[roles] lista de equipos por /systems no disponible (" + ((error && error.message) || error) + "); se usa users/*/systems");
+        return porUsuarios();
+    });
+}
+
 function loadUserData(email) {
     return new Promise((resolve, reject) => {
         repoDTA.escucharUsuarioPorClave(email, users => resolve(addNewFields(users)), reject);

@@ -66,7 +66,7 @@
     margin-top: 8px;
 }
 @media (min-width: 640px) {
-    .tablero-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* REQ-156: 6 indicadores, 2 filas */
+    .tablero-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* REQ-193: hasta 5 indicadores segun el enfoque */
 }
 .tablero-kpi {
     display: flex;
@@ -104,6 +104,21 @@
     cursor: pointer;
 }
 .tablero-aviso:focus-visible { outline: 2px solid #1b4d38; outline-offset: 2px; }
+/* REQ-193: "Requiere tu atención": marca de hecho + cuerpo que abre el equipo */
+.tablero-aviso { flex-direction: row; align-items: flex-start; gap: 10px; cursor: default; }
+.tablero .tablero-aviso-marca { flex: 0 0 auto; margin: 2px 0 0 0; padding: 0; cursor: pointer; }
+.tablero-aviso-marca input[type="checkbox"] { position: static; width: 20px; height: 20px; margin: 0; opacity: 1; pointer-events: auto; accent-color: #2e7d32; }
+.tablero-aviso-cuerpo { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.tablero-aviso-cuerpo:focus-visible { outline: 2px solid #1b4d38; outline-offset: 2px; }
+.tablero-aviso-accion { font-size: 0.92rem; font-weight: 600; overflow-wrap: anywhere; }
+.tablero-aviso.hecho { opacity: 0.6; }
+.tablero-aviso.hecho .tablero-aviso-titulo, .tablero-aviso.hecho .tablero-aviso-accion { text-decoration: line-through; }
+/* REQ-193: clima con su riesgo */
+.tablero-kpi-valor.kpi-clima { font-size: 1.1rem; overflow-wrap: anywhere; }
+.tablero-kpi-valor.clima-ok { color: #2e7d32; }
+.tablero-kpi-valor.clima-atencion { color: #c25e00; }
+.tablero-kpi-valor.clima-emergencia { color: #0d47a1; }
+.tablero-kpi-valor.clima-sin-dato { color: #90a4ae; }
 .tablero-aviso-titulo { font-size: 1.02rem; font-weight: 700; }
 .tablero-aviso-detalle { font-size: 0.86rem; }
 .tablero-aviso-ir { white-space: nowrap; font-weight: 600; }
@@ -171,6 +186,7 @@
 .tablero-cultivo-estado .material-icons { font-size: 17px; }
 .cultivo-adecuado { color: #2e7d32; }
 .cultivo-seco { color: #c25e00; }
+.cultivo-exceso { color: #1565c0; }   /* REQ-192 */
 .cultivo-helada { color: #0d47a1; }
 .cultivo-sin-dato { color: #90a4ae; }
 
@@ -354,6 +370,7 @@
 
 /* avisos por revisar: neutros (no gritan) */
 .tablero-aviso.nivel-revision { border-left-color: #90a4ae; background: #f3f6f8; color: #37474f; }
+.tablero-aviso.nivel-inactivo { border-left-color: #b0bec5; background: #fafafa; color: #607d8b; }   /* REQ-192 */
 .tablero-mas {
     display: block;
     width: 100%;
@@ -420,10 +437,6 @@
 .tablero-kpi-valor.plaga-medio { color: #ef6c00; }
 .tablero-kpi-valor.plaga-bajo { color: #6d4c41; }
 .tablero-kpi-valor.plaga-sin-riesgo { color: #2e7d32; }
-@media (max-width: 639px) {   /* celular: la certeza va abajo para no partir la etiqueta */
-    .tablero-kpi-certeza { position: static; align-self: flex-start; margin-top: 4px; }
-    .tablero-kpi-etiqueta { padding-right: 0; }
-}
 
 /* REQ-165: icono de la aplicacion en la bienvenida */
 .tablero-hero-logo {
@@ -443,3 +456,172 @@
 .tablero-cargando-spinner { width: 22px; height: 22px; border: 3px solid #c8e6c9; border-top-color: #2e7d32; border-radius: 50%; animation: tablero-girar 0.8s linear infinite; }
 @keyframes tablero-girar { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .tablero-cargando-spinner { animation: none; } }
+
+/* REQ-194: recomendaciones con su respaldo */
+.tablero-recomendacion { display: flex; flex-direction: column; gap: 3px; margin: 0 0 8px 0; padding: 12px 14px; border: 1px solid #dfe9e3; border-left: 5px solid #2e7d32; border-radius: 0 12px 12px 0; background: #f6fbf7; color: #263238; }
+.tablero-recomendacion.rec-falta, .tablero-recomendacion.rec-seco { border-left-color: #ef6c00; background: #fffaf3; }
+.tablero-recomendacion.rec-exceso, .tablero-recomendacion.rec-lluvia { border-left-color: #1565c0; background: #f4f8fd; }
+.tablero-recomendacion-donde { font-size: 0.82rem; font-weight: 700; color: #546e7a; text-transform: uppercase; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.tablero-recomendacion-que { font-size: 1.02rem; font-weight: 700; overflow-wrap: anywhere; }
+.tablero-recomendacion-accion { font-size: 0.95rem; font-weight: 600; color: #1b4d38; overflow-wrap: anywhere; }
+.tablero-recomendacion-porque { display: flex; align-items: flex-start; gap: 5px; font-size: 0.82rem; color: #607d8b; overflow-wrap: anywhere; }
+.tablero-recomendacion-porque .material-icons { flex: 0 0 auto; font-size: 15px; margin-top: 1px; }
+.tablero-recomendacion .tablero-sugerencia-boton { align-self: flex-start; }
+
+/* REQ-195: decisiones de hoy */
+.tablero-decision { display: flex; flex-direction: column; gap: 3px; margin: 0 0 8px 0; padding: 12px 14px; border: 1px solid #e3e8e6; border-left: 5px solid #90a4ae; border-radius: 0 12px 12px 0; background: #ffffff; color: #263238; }
+.tablero-decision.nivel-emergencia { border-left-color: #d32f2f; }
+.tablero-decision.nivel-atencion { border-left-color: #ef6c00; }
+.tablero-decision.nivel-ok { border-left-color: #2e7d32; }
+.tablero-decision-donde { font-size: 0.8rem; font-weight: 700; color: #546e7a; text-transform: uppercase; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.tablero-decision-accion { font-size: 1.15rem; font-weight: 800; overflow-wrap: anywhere; }
+.nivel-emergencia .tablero-decision-accion { color: #b71c1c; }
+.nivel-atencion .tablero-decision-accion { color: #a84300; }
+.nivel-ok .tablero-decision-accion { color: #1b5e20; }
+.tablero-decision-lamina { font-weight: 700; color: #1565c0; }
+.tablero-decision-cuando { font-size: 0.95rem; font-weight: 600; overflow-wrap: anywhere; }
+.tablero-decision-nota { font-size: 0.9rem; color: #1b4d38; overflow-wrap: anywhere; }
+.tablero .tablero-decision-evidencias { margin: 6px 0 0 0; padding: 6px 0 0 0; border-top: 1px dashed #e0e6e3; list-style: none; }
+.tablero-decision-evidencias li { display: flex; align-items: flex-start; gap: 5px; margin: 2px 0; font-size: 0.82rem; color: #546e7a; overflow-wrap: anywhere; }
+.tablero-decision-evidencias li b { flex: 0 0 auto; color: #37474f; }
+.tablero-decision-evidencias .material-icons { flex: 0 0 auto; font-size: 15px; margin-top: 1px; color: #78909c; }
+.tablero-decision-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+.tablero-decision-confianza { padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: #eceff1; color: #546e7a; }
+.tablero-decision-confianza.confianza-alta { background: #e8f5e9; color: #1b5e20; }
+.tablero-decision-confianza.confianza-media { background: #fff8e1; color: #8a5a00; }
+.tablero-decision-confianza.confianza-baja { background: #fbe9e7; color: #8e2c14; }
+
+/* REQ-198: indicadores tocables, con estado en palabras y detalle */
+.tablero button.tablero-kpi { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.tablero button.tablero-kpi:hover { border-color: #b5c7bf; }
+
+.tablero button.tablero-kpi:focus-visible { outline: 2px solid #1b4d38; outline-offset: 2px; }
+.tablero-kpi-estado { font-size: 0.84rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.estado-ok.tablero-kpi-estado { color: #2e7d32; }
+.estado-atencion.tablero-kpi-estado { color: #b35c00; }
+.estado-critico.tablero-kpi-estado { color: #c62828; }
+.estado-info.tablero-kpi-estado { color: #1565c0; }
+.estado-sin-dato.tablero-kpi-estado, .estado-neutro.tablero-kpi-estado { color: #78909c; }
+.tablero-kpi-pie { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+.tablero-kpi-ver { display: inline-flex; align-items: center; color: #1b4d38; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.tablero-kpi-ver .material-icons { font-size: 16px; }
+.tablero-kpi-detalle { margin-top: 8px; padding: 12px 14px; border: 1px solid #1b4d38; border-radius: 12px; background: #ffffff; }
+.tablero-kpi-detalle-cabecera { display: flex; align-items: center; justify-content: space-between; font-size: 1.02rem; }
+.tablero-kpi-cerrar { padding: 2px; border: 0; background: transparent; color: #546e7a; cursor: pointer; }
+.tablero-kpi-explica { margin: 4px 0 8px 0; color: #607d8b; font-size: 0.85rem; }
+.tablero .tablero-kpi-lista { margin: 0 0 8px 0; padding: 0; list-style: none; max-height: 320px; overflow-y: auto; }
+.tablero-kpi-lista li { border-bottom: 1px solid #eef1f0; }
+.tablero-kpi-lista li:last-child { border-bottom: 0; }
+.tablero-kpi-lista button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 2px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tablero-kpi-lista button:disabled { cursor: default; }
+.tablero-kpi-lista-punto { flex: 0 0 9px; width: 9px; height: 9px; border-radius: 50%; background: #b0bec5; }
+.estado-ok .tablero-kpi-lista-punto { background: #2e7d32; }
+.estado-atencion .tablero-kpi-lista-punto { background: #ef6c00; }
+.estado-critico .tablero-kpi-lista-punto { background: #d32f2f; }
+.tablero-kpi-lista-texto { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; font-size: 0.88rem; }
+.tablero-kpi-lista-texto b { overflow-wrap: anywhere; }
+.tablero-kpi-lista-texto span { color: #546e7a; overflow-wrap: anywhere; }
+@media (min-width: 900px) { .tablero-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* REQ-199: tarjetas redondeadas (Materialize/Bootstrap las dejaban cuadradas y pintaban el foco de verde azulado) */
+.bs .tablero button.tablero-kpi, .bs .tablero button.tablero-kpi:focus, .bs .tablero button.tablero-kpi:active {
+    border-radius: 14px; background-color: #ffffff; color: inherit; box-shadow: none; text-transform: none; letter-spacing: normal; }
+.bs .tablero button.tablero-kpi:hover { border-color: #9fbfb1; background-color: #fbfdfc; }
+.bs .tablero button.tablero-kpi.abierto, .bs .tablero button.tablero-kpi.abierto:focus {
+    border: 2px solid #1b4d38; padding: 9px 11px; background-color: #f3f9f6; }
+.tablero-kpi-etiqueta { padding-right: 70px; }
+@media (max-width: 639px) { .tablero-kpi-certeza { top: 6px; right: 8px; font-size: 0.62rem; } .tablero-kpi-etiqueta { padding-right: 62px; } }
+
+/* REQ-199: detalle del indicador en ventana modal */
+.tablero-modal-fondo { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 30, 24, 0.45); }
+.tablero-modal { display: flex; flex-direction: column; width: min(560px, 100%); max-height: min(80vh, 640px); padding: 16px 18px; border-radius: 16px; background: #ffffff; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); outline: none; }
+.tablero-modal .tablero-kpi-detalle-cabecera b { display: flex; align-items: center; gap: 6px; font-size: 1.1rem; color: #1b4d38; }
+.tablero-modal .tablero-kpi-lista { flex: 1 1 auto; max-height: none; overflow-y: auto; }
+.tablero-kpi-estado-modal { margin: 8px 0 2px 0; font-weight: 700; font-size: 0.98rem; }
+.estado-ok.tablero-kpi-estado-modal { color: #2e7d32; }
+.estado-atencion.tablero-kpi-estado-modal { color: #b35c00; }
+.estado-critico.tablero-kpi-estado-modal { color: #c62828; }
+.estado-info.tablero-kpi-estado-modal { color: #1565c0; }
+.estado-sin-dato.tablero-kpi-estado-modal { color: #78909c; }
+@media (max-width: 639px) { .tablero-modal-fondo { align-items: flex-end; padding: 0; } .tablero-modal { width: 100%; max-height: 85vh; border-radius: 16px 16px 0 0; } }
+
+/* REQ-200: todas las secciones con el mismo encabezado plegable (antes "Mis cultivos" era un titulo grande y
+   Configuracion/Actividad unos pequeños) */
+.bs .tablero .tablero-plegable { padding: 4px 2px; margin: 0 0 6px 0; border-bottom: 1px solid #e3e8e6; border-radius: 0; }
+.bs .tablero .tablero-plegable .tablero-titulo { margin: 0; color: #263238; font-size: 1.15rem; font-weight: 700; letter-spacing: 0; line-height: 1.35; text-align: left; }
+.bs .tablero .tablero-plegable .tablero-titulo small { color: #90a4ae; font-size: 0.85rem; font-weight: 600; }
+.bs .tablero .tablero-plegable .material-icons { color: #546e7a; }
+.tablero-plegable-cuerpo { margin-top: 6px; }
+
+/* REQ-200: detalle del indicador en grupos */
+.tablero-kpi-cuerpo { flex: 1 1 auto; overflow-y: auto; margin-top: 4px; }
+.tablero-kpi-grupo { margin: 0 0 10px 0; padding: 8px 10px; border-left: 4px solid #b0bec5; border-radius: 0 10px 10px 0; background: #f7f9f8; }
+.tablero-kpi-grupo.grupo-ok { border-left-color: #2e7d32; }
+.tablero-kpi-grupo.grupo-atencion { border-left-color: #ef6c00; }
+.tablero-kpi-grupo.grupo-critico { border-left-color: #d32f2f; }
+.tablero-kpi-grupo-cabecera { display: flex; flex-direction: column; margin-bottom: 4px; }
+.tablero-kpi-grupo-cabecera b { font-size: 0.95rem; color: #263238; }
+.tablero-kpi-grupo-cabecera b small { color: #90a4ae; font-weight: 600; }
+.tablero-kpi-grupo-cabecera span { font-size: 0.8rem; color: #607d8b; }
+.tablero-modal .tablero-kpi-grupo .tablero-kpi-lista { max-height: none; overflow: visible; margin: 0; }
+.tablero-kpi-barra { position: relative; display: block; height: 6px; margin: 4px 0 2px 0; border-radius: 3px; background: #e3e8e6; overflow: hidden; }
+.tablero-kpi-barra i { display: block; height: 100%; border-radius: 3px; background: #2e7d32; }
+.estado-atencion .tablero-kpi-barra i { background: #ef6c00; }
+.tablero-kpi-barra em { position: absolute; top: -2px; bottom: -2px; left: 50%; width: 2px; background: #263238; }
+.tablero-kpi-mosaico { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tablero-kpi-tesela { display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid #e3e8e6; border-radius: 12px; background: #ffffff; }
+.tablero-kpi-tesela-titulo { display: flex; align-items: center; gap: 4px; color: #607d8b; font-size: 0.8rem; }
+.tablero-kpi-tesela-titulo .material-icons { font-size: 16px; }
+.tablero-kpi-tesela-valor { font-size: 1.35rem; font-weight: 800; color: #263238; }
+.tablero-kpi-tesela-texto { font-size: 0.78rem; color: #607d8b; }
+.estado-atencion .tablero-kpi-tesela-valor { color: #b35c00; }
+.estado-critico .tablero-kpi-tesela-valor { color: #c62828; }
+.tablero-kpi-grupo:has(.tablero-kpi-mosaico) { padding: 0; border: 0; background: transparent; }
+
+/* REQ-201: Decisiones de hoy y Mis cultivos en un cuadro de alto fijo con desplazamiento */
+.tablero-lista-fija { max-height: 560px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 0; scrollbar-width: none; -ms-overflow-style: none; }
+/* REQ-202: se desplaza sin mostrar la barra */
+.tablero-lista-fija::-webkit-scrollbar { display: none; width: 0; height: 0; }
+@media (max-width: 639px) { .tablero-lista-fija { max-height: 62vh; } }
+/* REQ-201: franja de color de cada cultivo segun su estado (como en las decisiones) */
+.tablero-cultivo { border-left: 5px solid #b0bec5; border-radius: 0 12px 12px 0; }
+.tablero-cultivo.franja-helada { border-left-color: #d32f2f; }
+.tablero-cultivo.franja-seco { border-left-color: #ef6c00; }
+.tablero-cultivo.franja-exceso { border-left-color: #1565c0; }
+.tablero-cultivo.franja-adecuado { border-left-color: #2e7d32; }
+.tablero-cultivo.franja-reposo { border-left-color: #7986cb; }
+.tablero-cultivo.franja-sin-dato { border-left-color: #cfd8dc; }
+
+/* REQ-203: KPI Recomendaciones con los conteos por confianza */
+.tablero-kpi-valor.kpi-confianzas { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.kpi-confianzas .confianza-alta { color: #1b5e20; }
+.kpi-confianzas .confianza-media { color: #8a5a00; }
+.kpi-confianzas .confianza-baja { color: #8e2c14; }
+.kpi-confianzas small { color: inherit; opacity: 0.8; }
+/* REQ-203: etiquetas de confianza en Decisiones de hoy */
+.tablero-etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px 0; }
+.bs .tablero button.tablero-etiqueta { padding: 4px 12px; border: 1px solid #cfd8dc; border-radius: 999px; background: #ffffff; color: #455a64; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.bs .tablero button.tablero-etiqueta b { margin-left: 4px; }
+.bs .tablero button.tablero-etiqueta.confianza-alta.activa { border-color: #2e7d32; background: #e8f5e9; color: #1b5e20; }
+.bs .tablero button.tablero-etiqueta.confianza-media.activa { border-color: #c79100; background: #fff8e1; color: #8a5a00; }
+.bs .tablero button.tablero-etiqueta.confianza-baja.activa { border-color: #c0573b; background: #fbe9e7; color: #8e2c14; }
+.bs .tablero button.tablero-etiqueta:focus-visible { outline: 2px solid #1b4d38; outline-offset: 2px; }
+/* REQ-203: franja = el peor estado del cultivo (sensor, recomendacion, vigor, equipos) */
+.tablero-cultivo.franja-critico { border-left-color: #d32f2f; }
+.tablero-cultivo.franja-atencion { border-left-color: #ef6c00; }
+.tablero-cultivo.franja-ok { border-left-color: #2e7d32; }
+.tablero-cultivo-motivo { display: flex; align-items: flex-start; gap: 4px; font-size: 0.84rem; color: #8a4b00; overflow-wrap: anywhere; }
+.tablero-cultivo-motivo .material-icons { flex: 0 0 auto; font-size: 16px; margin-top: 1px; }
+.tablero-cultivo-equipo-icono { flex: 0 0 auto; font-size: 16px; color: #90a4ae; }
+.equipo-ok .tablero-cultivo-equipo-icono { color: #2e7d32; }
+.equipo-atencion .tablero-cultivo-equipo-icono { color: #ef6c00; }
+.equipo-emergencia .tablero-cultivo-equipo-icono { color: #d32f2f; }
+
+/* REQ-204: urgencia (alta roja, media naranja, baja verde) en el KPI y en las etiquetas de Decisiones de hoy */
+.tablero-kpi-urgencias { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 0.84rem; font-weight: 600; color: #607d8b; }
+.tablero-kpi-urgencias .urgencia-alta { color: #c62828; }
+.tablero-kpi-urgencias .urgencia-media { color: #b35c00; }
+.tablero-kpi-urgencias .urgencia-baja { color: #2e7d32; }
+.bs .tablero button.tablero-etiqueta.urgencia-alta.activa { border-color: #d32f2f; background: #fdecec; color: #8e1c1c; }
+.bs .tablero button.tablero-etiqueta.urgencia-media.activa { border-color: #ef6c00; background: #fff4e5; color: #8a4b00; }
+.bs .tablero button.tablero-etiqueta.urgencia-baja.activa { border-color: #2e7d32; background: #e8f5e9; color: #1b5e20; }

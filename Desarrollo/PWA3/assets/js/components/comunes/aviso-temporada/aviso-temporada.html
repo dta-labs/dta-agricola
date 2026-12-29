@@ -1,0 +1,14 @@
+<!-- REQ-208: aviso de temporada (imagen) al iniciar la app -->
+<div class="bs aviso-temporada" ng-if="vm.abierto" ng-click="vm.cerrar()" role="dialog" aria-modal="true" aria-label="{{ vm.aviso.alt }}">
+    <div class="aviso-temporada-hoja" ng-click="$event.stopPropagation()">
+        <button type="button" class="aviso-temporada-x" ng-click="vm.cerrar()" aria-label="Cerrar">&times;</button>
+        <img class="aviso-temporada-imagen" ng-src="{{ vm.aviso.imagen }}" alt="{{ vm.aviso.alt }}">
+        <div class="aviso-temporada-pie">
+            <label class="aviso-temporada-check">
+                <input type="checkbox" class="filled-in" ng-model="vm.noVolver">
+                <span>No volver a mostrar</span>
+            </label>
+            <button type="button" class="aviso-temporada-cerrar" ng-click="vm.cerrar()">Cerrar</button>
+        </div>
+    </div>
+</div>

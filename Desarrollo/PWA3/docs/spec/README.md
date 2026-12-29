@@ -123,7 +123,7 @@
 | REQ-122 | Catalogo de estaciones desde Firebase `/stations` (respaldo: `assets/data/estaciones.json`); regla de lectura | Implementado (probar: usuario) | 4 |
 | REQ-123 | Ficha del sensor: unidades frio acumuladas de la temporada (desde el 1 nov) en lugar del valor puntual | Implementado (probar: usuario) | 6 |
 
-**Total: 586 pruebas en Node (2026-11-24), todas en verde.** `npm test` funciona en Node 20 y 22.
+**Total: 713 pruebas en Node (2026-12-25), todas en verde.** `npm test` funciona en Node 20 y 22.
 
 ## Bloque de autenticacion (cerrado y confirmado por el usuario)
 
@@ -185,6 +185,45 @@
 | REQ-166 | Acceso: autocompletado legible y casilla "Mostrar contraseñas" | Implementado (probar: usuario) | 1 ajustada |
 | REQ-167 | No se entra sin verificar el correo (cuentas nuevas de correo y contraseña) | Implementado (probar: usuario) | 2 (+3 ajustadas) |
 | REQ-168 | Resumen: bienvenida siempre que no hay equipos; "Cargando" mientras llegan | Implementado | 2 (+1 ajustada) |
+| REQ-169 | Servidor (WS v8): hasta 20 sensores por sistema (sensorNumber entre 10 y 20); hasta 10, igual que v7 | Implementado (subir v8) | PHP |
+| REQ-170 | Servidor (WS v8): sistemas `type = "SCT"` (Irms1, Irms2, Vcc; -1 = fase sin sensor) | Implementado (subir v8) | PHP |
+| REQ-171 | Servidor (WS v8): `operationMode` 10 automático (10/30 min) y cualquier otro valor en minutos | Implementado (subir v8) | PHP |
+| REQ-172 | Nomenclatura de sensores (WM, WM3, HT, PT, NS, NS5, CP, CP2) con equivalencia de los nombres anteriores (app, WS v8, firmware 3G) | Implementado (probar: usuario) | 6 (+ PHP 6) |
+| REQ-173 | WM3 (tensiómetro de 3 mediciones) en las redes de sensores: se trata como WM, alta, ficha con Ms2 y Ms3 (WS v8: `dataWM3`) | Implementado (probar: usuario; desplegar funciones) | 4 (+3 ajustadas, PHP 7) |
+| REQ-174 | Servidor (WS v8): Ms (0–240) con 2 decimales o entero (sensores nuevos que lo envían como byte) | Implementado (subir v8) | PHP 2 |
+| REQ-175 | Gráfica del WM3: 3 series de agua disponible (una por tensiómetro) | Implementado (probar: usuario) | 2 |
+| REQ-176 | Alta de redes de sensores, invernaderos y neveras: valores por defecto, ubicación obligatoria, menú del icono y sensores nuevos en el mapa | Implementado (probar: usuario) | 7 |
+| REQ-177 | Equipo de sensores sin sensores (recién creado o tras eliminar el último): "Agregar sensor" se abre solo | Implementado (probar: usuario) | 4 |
+| REQ-178 | El sensor eliminado sale del mapa (marcador y parcela) sin recargar; el marcador abre su sensor por Id | Implementado (probar: usuario) | 3 |
+| REQ-179 | Ajustes del sistema: Eliminar (oculta el equipo, `active = false`) entre Cancelar y Editar; Editar sobre todos los campos menos Instalación e Id | Implementado (probar: usuario) | 5 |
+| REQ-180 | Roles Administrador (control total en todos los equipos, ve eliminados), Desarrollador (trabajador en todos) —solo `profile.role`, sin vínculos— y Técnico (invitado, solo consulta) | Implementado (probar: usuario) | 8 |
+| REQ-181 | Notificaciones: Sin leer (abierto) e Historial (cerrado) como acordeón; interruptor "Avisos de todos los equipos" para administrador y desarrollador (apagado por defecto) | Implementado (probar: usuario) | 3 |
+| REQ-182 | Estaciones meteorológicas en el mapa: icono, agrupación según la zona visible, ficha (Parámetros del día, Historial, Cómo llegar); coordenadas de UNIFRUT REM; estaciones.php con CORS y viento | Implementado (probar: usuario) | 6 |
+| REQ-183 | Corrección: eliminado = `deleted: true` (no `active`, que ocultaba equipos antiguos con active=false); estaciones.php con CORS `*` | Implementado (probar: usuario) | 0 (ajustadas) |
+| REQ-184 | Estaciones de varias redes (UNIFRUT, JCAS/UACJ, CONAGUA SIH, NOAA NCEI, Meteostat, Synoptic) vía WS/meteo; icono por red, condiciones actuales y notas | Implementado (probar: usuario) | 5 |
+| REQ-185 | Frecuencia mínima 10 min (redes de sensores), lecturas viejas del gateway (lo < 1), temperatura no medida por tipo, alertas con 20 sensores, radio robusto en el firmware | Implementado (probar: usuario) | 2 |
+| REQ-186 | Registro versión 8 de tamaño variable (version, sensorCounter, sensorList, un arreglo por sensor) y códigos de error comunes (T −127, Hr −1, psi −1); la app y las alertas lo convierten al leer | Implementado (probar: usuario) | 6 |
+| REQ-187 | Etiqueta del sensor en el mapa según lo que mide: presión en psi o "Presión no medida", caudal, Hr de los sensores de ambiente; ya no "-- Humedad adecuada" | Implementado (probar: usuario) | 4 |
+| REQ-188 | Iconos en la ventana de la estación; Ajustes: estación meteorológica cercana (todas las redes), Open-Meteo o ninguna (`weatherSource`), respetado por WS/v8 | Implementado (probar: usuario) | 5 |
+| REQ-189 | "Agregar equipo" con los iconos del listado; el equipo seleccionado emite una onda suave en el mapa | Implementado (probar: usuario) | 2 |
+| REQ-190 | Estaciones sin información: UNIFRUT dejó de publicar el reporte diario de muchas estaciones; WS/meteo agrega sus condiciones actuales, reparte los rangos por año y descarta valores imposibles | Implementado (probar: usuario) | 0 (3 en WS/meteo) |
+| REQ-192 | Resumen, fase 1: suelo saturado como exceso de agua, caudal con unidad explícita, plagas "Riesgo bajo" y equipos inactivos (7 días sin reportar) solo en Campo y Administración | Implementado (probar: usuario) | 5 |
+| REQ-193 | Resumen, fase 2: banner = estado general; una sola lista "Requiere tu atención" con acción y casilla; 5 indicadores (Riego, Suelo, Agua en uso, Clima con riesgos, Sanidad) por enfoque; Mis cultivos primero los que piden atención | Implementado (probar: usuario) | 6 |
+| REQ-194 | Resumen, fase 3: "Agua hoy" (registros de los pivotes × caudal) y porcentaje de 3 días frente a la demanda (ET0 Open-Meteo × Kc FAO-56 − lluvia); hasta 3 recomendaciones con dónde, qué, acción y dato (`logic/agua.js`) | Implementado (probar: usuario) | 6 |
+| REQ-195 | Motor de decisión de riego por parcela (`logic/decision.js`): con sensor manda la medición; sin sensor, satélite (NDVI por parcela), fase (Kc FAO-56), época (reposo) y clima (estación u Open-Meteo); decisión, lámina, cuándo, evidencias y confianza en "Decisiones de hoy" | Implementado (probar: usuario) | 8 |
+| REQ-196 | Decisiones de hoy: título "cultivo · red" (sin el alias del sensor) y una tarjeta por red, cultivo y decisión; vista satelital solo con las parcelas del equipo seleccionado (`satelite.areasDelEquipo`) | Implementado (probar: usuario) | 2 |
+| REQ-197 | Estilos que solo cargaban al recargar a mano: el service worker revisa en segundo plano los .css y .html con ?v= (la copia con contenido viejo se corrige sola); CACHE_NAME v1.16; versiones nuevas | Implementado (probar: usuario) | 1 |
+| REQ-198 | Indicadores con estado en palabras, detalle al tocarlos (lista que los respalda, cada fila abre su equipo) y nuevo KPI "Inteligencia agronómica"; "Agua hoy" solo con volumen medido | Implementado (probar: usuario) | 4 |
+| REQ-199 | Indicadores: detalle en ventana modal; tarjetas redondeadas; selección con borde y fondo tenue; certeza arriba a la derecha; sin "Ver detalle"; "Recomendaciones" con etiqueta "Analítica" | Implementado (probar: usuario) | 0 (ajustadas) |
+| REQ-200 | Detalle de cada indicador agrupado según lo que responde (Recomendaciones por confianza y fuentes, Riego por estado, Suelo por zona, Agua con barras, Clima en mosaico); todas las secciones del Resumen plegables con el mismo encabezado | Implementado (probar: usuario) | 2 |
+| REQ-201 | Decisiones de hoy y Mis cultivos: todo de una vez (sin "Ver todos") en un cuadro de alto fijo con desplazamiento; franja de color por estado en cada cultivo | Implementado (probar: usuario) | 1 |
+| REQ-202 | Decisiones de hoy y Mis cultivos: desplazamiento sin barra visible (`scrollbar-width: none` y `::-webkit-scrollbar`) | Implementado (probar: usuario) | 0 (ajustada) |
+| REQ-203 | KPI Recomendaciones con conteo por confianza; etiquetas Confianza alta/media/baja que filtran Decisiones de hoy (alta por defecto); Mis cultivos con un estado que junta sensor, recomendación, vigor e incidencias de sus equipos (franja coherente, icono del equipo, sin "sin problemas") | Implementado (probar: usuario) | 2 |
+| REQ-204 | KPI Recomendaciones: lo principal "N parcelas necesitan una decisión hoy" y debajo el conteo por urgencia; Decisiones de hoy con etiquetas de urgencia alta/media/baja (por defecto la más urgente con parcelas); sustituye la confianza de REQ-203 | Implementado (probar: usuario) | 0 (reemplazada) |
+| REQ-205 | En el enfoque "Todo", "Mis cultivos" empieza contraída; lo abierto/cerrado se recuerda por enfoque (`dta-resumen-secciones-v2`, clave `enfoque\|sección`) | Implementado (probar: usuario) | 0 (ajustada) |
+| REQ-206 | Zoom del mapa hasta 21: imagen de Esri hasta el último nivel que exista en la zona (18 o 19-20) y, después, ampliación de la última imagen con aviso "Imagen ampliada ×N" | Implementado (probar: usuario) | 3 |
+| REQ-207 | BD de cultivos v3: 81 fichas (PWA + AgroSat) con variantes, grupos, 126 plagas con síntomas y manejo, Kc, índices satelitales y planes FAO-56 validados; fichas técnicas con pestañas; decisiones con el Kc de la ficha; alertas por nombres anteriores | Implementado (importar /cultivos y desplegar functions) | 3 |
+| REQ-208 | Aviso de temporada al iniciar la app: felicitación de Navidad 2026 (20 dic–6 ene), una vez por sesión, con "No volver a mostrar" | Implementado | 2 |
 | Prueba manual del resto | listado de equipos, retraso de comunicacion, alarma de nevera, plan de riego |
 | Empaquetado nativo | Capacitor (Android/iOS), objetivo final de la refactorizacion |
 

@@ -2,6 +2,11 @@ const { onValueCreated, onValueWritten } = require("firebase-functions/v2/databa
 const admin = require("firebase-admin");
 // REQ-149: reglas puras de alertas de humedad relativa, neveras e invernaderos (probadas en test/unit)
 const alertasSensores = require("./alertas-sensores");
+const registro = require("./registro");   // REQ-186: registros version 8 (un arreglo por sensor) al formato anterior
+
+// REQ-179/183: equipo eliminado desde la app (oculto): settings.deleted = true (o active = false con deletedAt). No se notifica.
+const estaOculto = (settings) => !!settings && (settings.deleted === true || settings.deleted === "true" ||
+  ((settings.active === false || settings.active === "false") && !!settings.deletedAt));
 
 admin.initializeApp();
 
@@ -212,10 +217,12 @@ exports.sendPivotNotifications = onValueWritten({
     if (!alertType || alertType === getAlertType(previousLog)) return null;
 
     const { systemId } = event.params;
-    const [systemNameSnapshot, systemTypeSnapshot] = await Promise.all([
+    const [systemNameSnapshot, systemTypeSnapshot, activeSnapshot] = await Promise.all([
       admin.database().ref(`/systems/${systemId}/settings/name`).once("value"),
       admin.database().ref(`/systems/${systemId}/settings/type`).once("value"),
+      admin.database().ref(`/systems/${systemId}/settings/active`).once("value"),
     ]);
+    if (estaOculto({ active: activeSnapshot.val() })) return null;   // REQ-179: equipo eliminado (oculto)
 
     const systemType = systemTypeSnapshot.val();
     if (!NOTIFIABLE_SYSTEM_TYPES.has(systemType)) {
@@ -272,8 +279,9 @@ exports.sendPivotNotifications = onValueWritten({
 // #region SENSORES
 
 const SENSOR_SYSTEM_TYPE = "Sensor";
-const SENSOR_DATA_FIELDS = ["Ms", "Hr", "Tmin", "Tmax", "Tmed", "Hf", "ETc", "Vcc"];
-const SENSOR_COUNT = 10;
+// Orden de dataRaw que escribe WS/v8 (8 valores por sensor): Ms, Hr, Tmin, Tmax, Tprom, ETc, horas frio, Vcc
+const SENSOR_DATA_FIELDS = ["Ms", "Hr", "Tmin", "Tmax", "Tmed", "ETc", "Hf", "Vcc"];
+const SENSOR_COUNT = 20;   // REQ-185: hasta 20 sensores por sistema (REQ-169); antes 10 (S10-S19 nunca avisaban)
 const MIN_NOTIFIABLE_DISEASE_PROBABILITY = 40;
 
 function parseSensorDataRaw(dataRaw) {
@@ -305,7 +313,7 @@ function getThresholdAlert(value, minValue, maxValue) {
 }
 
 function getSensorReadings(log, sensors) {
-  const data = parseSensorDataRaw(log && log.dataRaw);
+  const data = parseSensorDataRaw(log && registro.aFormatoAnterior(log, SENSOR_SYSTEM_TYPE).dataRaw);   // REQ-186
   const readings = [];
   const sensorNumber = Math.min(toNumber(sensors && sensors.sensorNumber) || SENSOR_COUNT, SENSOR_COUNT);
 
@@ -331,8 +339,8 @@ function getSensorReadings(log, sensors) {
         Tmin: toNumber(data[offset + 2]),
         Tmax: toNumber(data[offset + 3]),
         Tmed: toNumber(data[offset + 4]),
-        Hf: toNumber(data[offset + 5]),
-        ETc: toNumber(data[offset + 6]),
+        ETc: toNumber(data[offset + 5]),
+        Hf: toNumber(data[offset + 6]),
         Vcc: toNumber(data[offset + 7]),
       },
     });
@@ -399,6 +407,7 @@ async function getSensorNotificationContext(event) {
     .ref(`/systems/${systemId}/settings`)
     .once("value");
   const settings = settingsSnapshot.val() || {};
+  if (estaOculto(settings)) return null;   // REQ-179
 
   if (settings.type !== SENSOR_SYSTEM_TYPE) {
     console.log(`Sistema ${systemId} sin notificacion de sensores por tipo: ${settings.type || "sin tipo"}`);
@@ -586,7 +595,7 @@ function getSoilMoistureAlert(value, sensor) {
   const min = toNumber(sensor.h.minValue);
   const max = toNumber(sensor.h.maxValue);
 
-  if (sensorType === "WM") {
+  if (sensorType === "WM" || sensorType === "WM3") {   // REQ-173: el WM3 alerta con su Ms1, como un WM
     // En Watermark una lectura baja indica saturación y una alta, suelo seco.
     if (min !== null && value <= min) {
       return {
@@ -643,10 +652,10 @@ function buildSoilMoistureAlert(reading) {
     sensor: reading.sensorName,
     sensorKey: reading.sensorKey,
     sensorLabel: reading.sensorLabel,
-    metric: reading.sensor.type === "WM" ? "Agua disponible" : "Humedad del suelo",
+    metric: (reading.sensor.type === "WM" || reading.sensor.type === "WM3") ? "Agua disponible" : "Humedad del suelo",
     metricKey: "Ms",
     value,
-    unit: reading.sensor.type === "WM" ? "cb" : "%",
+    unit: (reading.sensor.type === "WM" || reading.sensor.type === "WM3") ? "cb" : "%",
     direction: alert.direction,
     threshold: alert.threshold,
     thresholdKind: alert.thresholdKind,
@@ -756,13 +765,14 @@ exports.sendColdRoomNotifications = onValueCreated({
 
     const { systemId, logId } = event.params;
     const settings = (await admin.database().ref(`/systems/${systemId}/settings`).once("value")).val() || {};
+    if (estaOculto(settings)) return null;   // REQ-179
     if (!alertasSensores.TIPOS_NEVERA.has(settings.type)) return null;
 
-    const currentAlerts = alertasSensores.alertasDeNevera(currentLog, settings.sensors);
+    const currentAlerts = alertasSensores.alertasDeNevera(registro.aFormatoAnterior(currentLog, settings.type), settings.sensors);   // REQ-186
     if (currentAlerts.length === 0) return null;
 
     const previousLog = await getPreviousLog(systemId, "logs", logId);
-    const previousAlerts = alertasSensores.alertasDeNevera(previousLog, settings.sensors);
+    const previousAlerts = alertasSensores.alertasDeNevera(previousLog && registro.aFormatoAnterior(previousLog, settings.type), settings.sensors);
     const dateTime = getNotificationDateTime(currentLog, event.time);
     const stateKey = (alert) => `coldRoom_${alert.metricKey}`;
 
@@ -812,22 +822,33 @@ function getEnabledDiseaseNames(sensor) {
     .map(([diseaseName]) => diseaseName);
 }
 
+// REQ-207: en la BD de cultivos v3 un cultivo puede tener variantes (establecimiento/produccion...) con el mismo
+// nombre; se juntan sus plagas. Las claves que no son cultivos ("metadata") no tienen `culture` y se ignoran.
 function findCulture(cultures, cultureName) {
   const normalizedCultureName = normalizeSearchText(cultureName);
   if (!normalizedCultureName || !cultures) return null;
 
-  return Object.values(cultures).find((culture) =>
+  const matches = Object.values(cultures).filter((culture) =>
     culture && normalizeSearchText(culture.culture) === normalizedCultureName
-  ) || null;
+  );
+  if (!matches.length) return null;
+  if (matches.length === 1) return matches[0];
+  const diseases = [];
+  matches.forEach((culture) => Object.values(culture.diseases || {}).forEach((disease) => {
+    if (disease && disease.name && !diseases.some((d) => d.name === disease.name)) diseases.push(disease);
+  }));
+  return Object.assign({}, matches[0], { diseases });
 }
 
+// REQ-207: tambien por los nombres anteriores de la plaga (aliases), para no perder las alertas ya activadas.
 function findDisease(culture, diseaseName) {
   if (!culture || !culture.diseases) return null;
   const normalizedDiseaseName = normalizeSearchText(diseaseName);
 
-  return Object.values(culture.diseases).find((disease) =>
-    disease && normalizeSearchText(disease.name) === normalizedDiseaseName
-  ) || null;
+  const diseases = Object.values(culture.diseases);
+  return diseases.find((disease) => disease && normalizeSearchText(disease.name) === normalizedDiseaseName) ||
+    diseases.find((disease) => disease && Object.values(disease.aliases || {}).some((alias) => normalizeSearchText(alias) === normalizedDiseaseName)) ||
+    null;
 }
 
 function matchesDiseaseConditions(values, disease) {
@@ -1083,6 +1104,7 @@ exports.sendDiseaseRiskNotifications = onValueCreated({
     getPreviousDayLog(systemId, logId),
   ]);
   const settings = settingsSnapshot.val() || {};
+  if (estaOculto(settings)) return null;   // REQ-179
 
   if (settings.type !== SENSOR_SYSTEM_TYPE || !previousLog) return null;
 

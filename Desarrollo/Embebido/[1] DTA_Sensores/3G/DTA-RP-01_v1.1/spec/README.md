@@ -1,0 +1,12 @@
+# Especificaciones — Repetidor LoRa DTA v1.1
+
+| Archivo | Contenido |
+|---|---|
+| [funcionamiento.md](funcionamiento.md) | Reglas de reenvío, anti-duplicados, tiempos, parámetros y memoria |
+| [decisiones.md](decisiones.md) | Registro de decisiones con fecha y motivo |
+| [Protocolo del gateway](../../DTA_LoRa_Gateway_Universal_v1.1/spec/protocolo.md) | Trama estándar de datos y confirmación (la misma para toda la red) |
+
+La batería de pruebas que verifica estas especificaciones está en [`../test/`](../test/README.md).
+
+Convenciones: las mismas del gateway (TDD, `FW_VERSION` `v1.aammdd` + consecutivo, cada cambio en el `README.md`).
+Los Id de decisiones de este proyecto son `D-Rxx`.

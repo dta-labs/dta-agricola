@@ -42,9 +42,10 @@ test("REQ-155 solo lo critico es rojo; confirmaciones y comunicacion agrupadas y
     ["confirmacion", "revision", "2 equipos esperando confirmación"]
   ]);
   assert.equal(r.atiende[3].detalle, "Belisario, Cerrito");
-  assert.deepEqual(r.alertas, { criticas: 2, agronomia: 0, revision: 3 });
+  assert.deepEqual(r.alertas, { criticas: 2, agronomia: 0, revision: 3, inactivos: 0 });
   assert.equal(r.semaforo.nivel, "emergencia");
-  assert.equal(r.semaforo.titulo, "2 alertas críticas");
+  assert.equal(r.semaforo.titulo, "Atención necesaria");   // REQ-193: estado general
+  assert.equal(r.semaforo.detalle, "2 problemas críticos · 3 por revisar");
   assert.deepEqual([r.kpis.regando, r.kpis.fallasCriticas, r.kpis.riesgoHelada, r.kpis.nocheMin], [1, 1, true, 2]);
   assert.deepEqual(r.tocaHoy.map(i => i.texto), [
     "Revisar falla eléctrica en Abraham 8",
@@ -88,16 +89,17 @@ test("REQ-155 cultivos por prioridad y luego por superficie", () => {
   assert.deepEqual(r.cultivos.map(c => c.nombre), ["Maíz", "Agave"]);   // mismo estado: el de mas superficie primero
 });
 
-test("REQ-155 vista: enfoques, alertas con cuentas, 4 indicadores, max 5 avisos, lista de hoy y actividad plegada", () => {
+test("REQ-155/193 vista: enfoques, una sola lista con acciones que se marcan, max 5 avisos y actividad plegada", () => {
   const vista = leer("assets", "js", "components", "tablero", "tablero.html");
   const comp = require("../../assets/js/components/tablero/tablero.component.js");
   assert.deepEqual(comp.ENFOQUES.map(e => e.nombre), ["Todo", "Riego", "Agronomía", "Campo", "Administración"]);
-  for (const txt of ["Regando ahora", "Humedad óptima", "Pendientes hoy", "Mínima esta noche", "Qué atender primero", "Lo que toca hoy", "Actividad de hoy"]) assert.ok(vista.includes(txt), txt);
+  for (const txt of ["Riego", "Suelo", "Clima", "Requiere tu atención", "Actividad de hoy"]) assert.ok(vista.includes(txt), txt);
+  for (const txt of ["Qué atender primero", "Lo que toca hoy", "Pendientes hoy"]) assert.ok(!vista.includes(txt), txt);
   assert.match(vista, /ng-click="vm\.elegirEnfoque\(e\.clave\)"/);
-  assert.match(vista, /<input type="checkbox" ng-checked="vm\.hecho\(i\)" ng-click="vm\.marcar\(i\)"/);
+  assert.match(vista, /<input type="checkbox" ng-checked="vm\.hecho\(a\)" ng-click="vm\.marcar\(a\)"/);
   // controlador: enfoque filtra avisos (misma lista entre digests) y las marcas cuentan los pendientes
   const vm = new comp.Controlador();
-  vm.datos = { atiende: [{ categoria: "critico" }, { categoria: "confirmacion" }, { categoria: "agronomia" }], tocaHoy: [{ id: "x" }, { id: "y" }] };
+  vm.datos = { atiende: [{ categoria: "critico", id: "x" }, { categoria: "confirmacion", id: "y" }, { categoria: "agronomia" }], tocaHoy: [{ id: "x" }, { id: "y" }] };
   assert.equal(vm.avisos().length, 3);
   assert.equal(vm.avisos(), vm.avisos());
   vm.elegirEnfoque("admin");
@@ -105,9 +107,10 @@ test("REQ-155 vista: enfoques, alertas con cuentas, 4 indicadores, max 5 avisos,
   assert.equal(vm.muestra("toca"), false);
   vm.elegirEnfoque("todo");
   assert.equal(vm.limite(), 5);
-  assert.equal(vm.pendientes(), 2);
+  assert.equal(vm.porHacer(), 2);
   vm.marcar({ id: "x" });
-  assert.equal(vm.pendientes(), 1);
+  assert.equal(vm.porHacer(), 1);
+  vm.marcar({ id: "x" });
   // la campana flotante no compite con el resumen
   assert.match(leer("index.html"), /selectedWindow == 'listado' && vistaPrincipal != 'resumen'"/);
 });

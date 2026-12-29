@@ -6,12 +6,12 @@
  */
 (function (root, factory) {
     if (typeof module === "object" && module.exports) {
-        module.exports = factory(require("./estado"));
+        module.exports = factory(require("./estado"), require("./nomenclatura"));
     } else {
         root.DTALogic = root.DTALogic || {};
-        root.DTALogic.equipos = factory(root.DTALogic.estado);
+        root.DTALogic.equipos = factory(root.DTALogic.estado, root.DTALogic.nomenclatura);
     }
-}(typeof self !== "undefined" ? self : this, function (estado) {
+}(typeof self !== "undefined" ? self : this, function (estado, nomenclatura) {
     "use strict";
 
     var UMBRAL_MINUTOS = 10;   // por debajo no se considera retraso relevante
@@ -37,15 +37,86 @@
         return limite;
     }
 
-    /** Anade la clave al documento del equipo. Devuelve null si no hay settings. */
+    /**
+     * Anade la clave al documento del equipo. Devuelve null si no hay settings.
+     * REQ-172: los tipos de sensor con el nombre nuevo (NS, NS5, PT) se leen con el nombre interno (NPK, NPKML, Psi).
+     */
     function normalizarSistema(settings, clave) {
         if (!settings) return null;
         var copia = {};
         for (var campo in settings) {
             if (Object.prototype.hasOwnProperty.call(settings, campo)) copia[campo] = settings[campo];
         }
+        if (copia.sensors && nomenclatura) copia.sensors = nomenclatura.normalizarSensores(copia.sensors);
         copia.key = clave;
         return copia;
+    }
+
+    /** REQ-176: latitud y longitud numericas validas (no vacias, no NaN, no 0,0 del modo descubrimiento). */
+    function tieneUbicacion(o) {
+        if (!o) return false;
+        var lat = o.latitude, lng = o.longitude;
+        if (lat === "" || lng === "" || lat === null || lng === null || lat === undefined || lng === undefined) return false;
+        lat = Number(lat);
+        lng = Number(lng);
+        return isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
+    }
+
+    /**
+     * REQ-179/183: equipo eliminado (oculto): settings.deleted = true. Sus datos siguen en la base.
+     * Antes se usaba settings.active = false, pero "active" ya existia en los equipos (muchos con false desde hace
+     * tiempo) y los ocultaba sin que nadie los hubiera eliminado. Solo cuenta active = false si ademas tiene
+     * deletedAt (lo que dejo la eliminacion de REQ-179 mientras se probo).
+     */
+    function estaOculto(sistema) {
+        if (!sistema) return false;
+        if (sistema.deleted === true || sistema.deleted === "true") return true;
+        return (sistema.active === false || sistema.active === "false") && !!sistema.deletedAt;
+    }
+
+    /** REQ-179: campos que se editan en "Ajustes del sistema" (Instalacion e Id del equipo no). */
+    var CAMPOS_DE_AJUSTES = ["name", "latitude", "longitude", "length", "caudal", "caudalUnidad", "sensorPresion", "maxVelocity",
+        "tempUnit", "sleepingTime", "zona", "summerHour", "station"];
+    function copiaDeAjustes(sistema) {
+        var copia = {};
+        CAMPOS_DE_AJUSTES.forEach(function (c) {
+            copia[c] = sistema && sistema[c] !== undefined ? JSON.parse(JSON.stringify(sistema[c])) : undefined;
+        });
+        return copia;
+    }
+    function restaurarAjustes(sistema, copia) {
+        if (!sistema || !copia) return sistema;
+        CAMPOS_DE_AJUSTES.forEach(function (c) {
+            if (copia[c] === undefined) delete sistema[c];
+            else sistema[c] = JSON.parse(JSON.stringify(copia[c]));
+        });
+        return sistema;
+    }
+
+    /**
+     * REQ-177: una red de sensores, nevera o invernadero sin sensores pide el primero ("Agregar sensor" se abre solo),
+     * para quien puede agregarlos (propietario, administrador, desarrollador; o sin rol cargado aun, recien creado).
+     */
+    var TIPOS_CON_SENSORES = { Sensor: true, Nevera: true, Invernadero: true };
+    // REQ-180: quien puede operar el equipo (propietario, administrador, trabajador, desarrollador)
+    var ROLES_QUE_AGREGAN = { "": true, propietario: true, administrador: true, desarrollador: true, trabajador: true };
+    function necesitaPrimerSensor(sistema, rol) {
+        if (!sistema || !TIPOS_CON_SENSORES[sistema.type]) return false;
+        if (!ROLES_QUE_AGREGAN[rol || ""]) return false;
+        var total = sistema.sensors ? parseInt(sistema.sensors.sensorNumber, 10) : 0;
+        return !(total > 0);
+    }
+
+    /**
+     * REQ-176: campos por defecto de un equipo nuevo de sensores sin "Agregar sensor" todavia (nevera e invernadero):
+     * sin sensores, unidad de temperatura y periodo de envio. No pisa lo que ya tenga.
+     */
+    function completarPorDefecto(equipo) {
+        if (!equipo) return equipo;
+        if (!equipo.sensors) equipo.sensors = { sensorNumber: 0 };
+        if (!equipo.tempUnit) equipo.tempUnit = "C";
+        if (equipo.operationMode === undefined || equipo.operationMode === null || equipo.operationMode === "") equipo.operationMode = 5;
+        return equipo;
     }
 
     /**
@@ -102,6 +173,13 @@
         carpetaDeHistorico: carpetaDeHistorico,
         registrosIniciales: registrosIniciales,
         normalizarSistema: normalizarSistema,
+        tieneUbicacion: tieneUbicacion,
+        completarPorDefecto: completarPorDefecto,
+        necesitaPrimerSensor: necesitaPrimerSensor,
+        estaOculto: estaOculto,
+        CAMPOS_DE_AJUSTES: CAMPOS_DE_AJUSTES,
+        copiaDeAjustes: copiaDeAjustes,
+        restaurarAjustes: restaurarAjustes,
         etiquetaDeRetraso: etiquetaDeRetraso,
         alarmasDeSensores: alarmasDeSensores,
         mensajeDeAlarma: mensajeDeAlarma

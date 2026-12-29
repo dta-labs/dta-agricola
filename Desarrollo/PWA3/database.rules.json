@@ -25,6 +25,7 @@
       }
     },
     "systems": {
+      ".read": "auth != null && auth.token.email != null && root.child('users').child(auth.token.email.replace('.', '-')).child('profile').child('role').val().matches(/^(administrador|Administrador|desarrollador|Desarrollador)$/)",
       "$systemId": {
         ".read": "auth != null",
         ".write": "auth != null",

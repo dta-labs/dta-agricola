@@ -42,7 +42,7 @@ function cargarSW({ red, guardadas }) {
   vm.createContext(contexto);
   vm.runInContext(leer("firebase-messaging-sw.js"), contexto);
   return (url, modo) => new Promise((resolve) => {
-    oyentes.fetch({ request: { method: "GET", url, mode: modo || "cors" }, respondWith: resolve });
+    oyentes.fetch({ request: { method: "GET", url, mode: modo || "cors" }, respondWith: resolve, waitUntil: () => {} });
   });
 }
 
@@ -73,6 +73,25 @@ test("REQ-153 archivos con ?v= desde la copia; sin version, de la red", async ()
   assert.equal((await fetchDe("https://app/assets/js/core.js?v=2")).texto, "red");
   assert.equal((await fetchDe("https://app/assets/js/core.js")).texto, "red");   // revision de version: siempre red
   assert.equal((await fetchDe("https://app/index.html")).texto, "red");
+});
+
+test("REQ-197 estilos y plantillas con ?v=: se sirve la copia y se revisa en segundo plano (se corrige sola)", async () => {
+  const pedidas = [];
+  const esperas = [];
+  const fetchDe = cargarSW({
+    red: (url) => { pedidas.push(url); return Promise.resolve(respuesta("red")); },
+    guardadas: { "https://app/assets/tablero.css?v=1": respuesta("vieja"), "https://app/assets/core.js?v=1": respuesta("copia") }
+  });
+  // la copia sale al momento (arranque rapido) y la red la actualiza para la siguiente apertura
+  assert.equal((await fetchDe("https://app/assets/tablero.css?v=1")).texto, "vieja");
+  await new Promise(r => setTimeout(r, 10));
+  assert.deepEqual(pedidas, ["https://app/assets/tablero.css?v=1"]);
+  assert.equal((await fetchDe("https://app/assets/tablero.css?v=1")).texto, "red");
+  // los .js siguen solo con la copia
+  pedidas.length = 0;
+  assert.equal((await fetchDe("https://app/assets/core.js?v=1")).texto, "copia");
+  await new Promise(r => setTimeout(r, 10));
+  assert.deepEqual(pedidas, []);
 });
 
 test("REQ-153 una sola recarga por actualizacion", () => {

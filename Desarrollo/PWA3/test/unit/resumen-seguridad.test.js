@@ -33,7 +33,7 @@ test("REQ-160 helada medida en varios equipos: un solo aviso critico con equipos
   const r = t.tablero(sistemas, deps, { resumenDe, ahora });
   assert.deepEqual(r.atiende.map(a => a.titulo), ["Abraham 8 · Falla eléctrica", "Helada en 3 equipos · 5 sensores bajo el mínimo"]);
   assert.equal(r.atiende[1].detalle, "Luly Camacho, Ignacio Delgado, Manuel Rivera");
-  assert.deepEqual(r.alertas, { criticas: 2, agronomia: 0, revision: 0 });
+  assert.deepEqual(r.alertas, { criticas: 2, agronomia: 0, revision: 0, inactivos: 0 });
   assert.equal(r.tocaHoy[1].texto, "Activar la protección contra helada en 3 equipos (5 sensores bajo el mínimo)");
   assert.equal(r.tocaHoy[1].icono, "ac_unit");
   // un solo equipo: su aviso de siempre y la accion con su nombre

@@ -1,0 +1,1 @@
+{"SUMMARY":{"RESPONSE_CODE":1,"RESPONSE_MESSAGE":"OK"},"STATION":[{"STID":"MMCU","OBSERVATIONS":{"date_time":["2026-12-20T06:00:00-0600","2026-12-20T15:00:00-0600","2026-12-21T06:00:00-0600"],"air_temp_set_1":[-2.0,18.5,1.0],"relative_humidity_set_1":[70,20,65],"wind_speed_set_1":[1.0,5.0,2.0],"precip_accum_one_hour_set_1":[0,0.4,null],"solar_radiation_set_1":[0,600,0]}}]}

@@ -1,0 +1,3 @@
+[{"id":1,"nombre":"IIT 01","descripcion":"UACJ CECATEV IIT","latitud":"31.743289","longitud":"-106.431446","altitud":"1102","municipio":"","deshabilitar":0,"ignorar":0,"active":true,"actualizada":"2026-12-21 07:55:00"},
+{"id":2,"nombre":"CHIH_JCAS","descripcion":"Est. JCAS Chihuahua 1","latitud":"28.640","longitud":"-106.078","altitud":"1415","municipio":"Chihuahua","deshabilitar":0,"ignorar":0,"active":true,"actualizada":"2026-12-21 07:55:00"},
+{"id":3,"nombre":"Satevó","descripcion":"Presidencia Municipal Satevó Estación 21","latitud":"27.956","longitud":"-106.107","altitud":"","municipio":"Satevó","deshabilitar":1,"ignorar":0,"active":false}]

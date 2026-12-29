@@ -197,6 +197,17 @@
         return lista.concat(parcelasDelUsuario(sistemas, normalizar, esValido));
     }
 
+    /**
+     * REQ-196: areas de UN equipo (el seleccionado o el que se analiza): su circulo si es pivote y sus parcelas (redes de
+     * sensores y estacionarios). Sustituye en el mapa a areasDelUsuario, que traia las de todos los equipos.
+     */
+    function areasDelEquipo(sistema, normalizar, esValido, esCoordenadaValida) {
+        if (!sistema || !sistema.key) return [];
+        var uno = {};
+        uno[sistema.key] = sistema;
+        return areasDelUsuario(uno, normalizar, esValido, esCoordenadaValida);
+    }
+
     // REQ-158: maximo de imagenes nuevas por vista; con mas (mapa muy alejado) se pide acercar el mapa
     var MAXIMO_POR_VISTA = 25;
 
@@ -257,8 +268,105 @@
         return !!(meta && isFinite(fechaReciente) && fechaReciente > meta.guardada);
     }
 
+    // ---------- REQ-195: NDVI promedio de una parcela (numero, no imagen) ----------
+
+    /** Anillo en Web Mercator de un poligono [[lat, lng]...] o de un circulo (centro y radio en m, 24 lados). */
+    function anilloDeArea(area) {
+        var puntos = area && area.poligono;
+        if (!puntos && area && isFinite(area.lat) && isFinite(area.lng) && area.radio > 0) {
+            puntos = [];
+            for (var i = 0; i < 24; i += 1) {
+                var a = i * 2 * Math.PI / 24;
+                puntos.push([area.lat + area.radio / 111320 * Math.cos(a), area.lng + area.radio / (111320 * Math.cos(area.lat * Math.PI / 180)) * Math.sin(a)]);
+            }
+        }
+        if (!puntos || puntos.length < 3) return null;
+        var anillo = puntos.map(function (p) { var m = aMercator(Number(p[0]), Number(p[1])); return [Math.round(m[0] * 10) / 10, Math.round(m[1] * 10) / 10]; });
+        anillo.push(anillo[0]);
+        return anillo;
+    }
+
+    /** URL de la estadistica del NDVI (funcion "NDVI Raw" del servicio: valores -1..1) dentro del area, o null. */
+    function urlNdviPromedio(area) {
+        var anillo = anilloDeArea(area);
+        if (!anillo) return null;
+        var p = [
+            "geometry=" + encodeURIComponent(JSON.stringify({ rings: [anillo], spatialReference: { wkid: 3857 } })),
+            "geometryType=esriGeometryPolygon",
+            "renderingRule=" + encodeURIComponent(JSON.stringify({ rasterFunction: "NDVI Raw" })),
+            "f=json"
+        ];
+        return SERVICIO.replace(/exportImage$/, "computeStatisticsHistograms") + "?" + p.join("&");
+    }
+
+    /** NDVI promedio de la respuesta de urlNdviPromedio (o null si no hay pixeles validos). */
+    function ndviDeRespuesta(json) {
+        var e = json && json.statistics && json.statistics[0];
+        var v = e && Number(e.mean);
+        return e && e.count > 0 && isFinite(v) && v >= -1 && v <= 1 ? Math.round(v * 100) / 100 : null;
+    }
+
+    /** Caja (Web Mercator) del area para urlFechaReciente. */
+    function cajaDeAnillo(anillo) {
+        var xs = anillo.map(function (p) { return p[0]; }), ys = anillo.map(function (p) { return p[1]; });
+        return { xmin: Math.min.apply(null, xs), ymin: Math.min.apply(null, ys), xmax: Math.max.apply(null, xs), ymax: Math.max.apply(null, ys) };
+    }
+
+    // ---------- REQ-206: zoom del mapa base (Esri World Imagery) ----------
+    // Esri tiene imagen hasta el nivel 18 en casi todo (~0.5 m/pixel) y 19-20 solo en algunas zonas (ciudades). El mapa
+    // se puede acercar hasta ZOOM_MAXIMO: pasado el ultimo nivel que existe, Leaflet AMPLIA esa imagen (no hay mas
+    // detalle, pero se ve mas grande y las parcelas, sensores y pivotes siguen alineados).
+    var ESRI_IMAGERY = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer";
+    var ZOOM_MAXIMO = 21, ZOOM_NATIVO_BASE = 18, ZOOM_NATIVO_TOPE = 20;
+
+    /** Tesela (x, y) de un punto en el nivel z (esquema Web Mercator de Leaflet / Esri). */
+    function teselaDe(lat, lng, z) {
+        var n = Math.pow(2, z), r = lat * Math.PI / 180;
+        return { x: Math.floor((lng + 180) / 360 * n), y: Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n) };
+    }
+
+    /** URL que dice si Esri tiene imagen en el nivel z para ese punto ({ data: [1] } si la hay). */
+    function urlDisponibilidadEsri(lat, lng, z) {
+        var t = teselaDe(lat, lng, z);
+        return ESRI_IMAGERY + "/tilemap/" + z + "/" + t.y + "/" + t.x + "/1/1?f=json";
+    }
+
+    /** Respuesta de urlDisponibilidadEsri -> true / false / null (no se sabe). */
+    function hayImagenEsri(json) {
+        if (!json || !Array.isArray(json.data)) return null;
+        return json.data[0] === 1;
+    }
+
+    /** Ultimo nivel con imagen: { 19: true, 20: false } -> 19. Desde 18 y sin saltos (si falta el 19, no vale el 20). */
+    function nivelNativo(disponibles) {
+        var nivel = ZOOM_NATIVO_BASE;
+        for (var z = ZOOM_NATIVO_BASE + 1; z <= ZOOM_NATIVO_TOPE; z += 1) {
+            if (disponibles && disponibles[z] === true) nivel = z; else break;
+        }
+        return nivel;
+    }
+
+    /** Cuanto se amplia la imagen: zoom 20 con imagen hasta 18 = x4. 1 si no se amplia. */
+    function factorAmpliacion(zoom, nativo) {
+        return zoom > nativo ? Math.pow(2, zoom - nativo) : 1;
+    }
+
     return {
+        ESRI_IMAGERY: ESRI_IMAGERY,
+        ZOOM_MAXIMO: ZOOM_MAXIMO,
+        ZOOM_NATIVO_BASE: ZOOM_NATIVO_BASE,
+        ZOOM_NATIVO_TOPE: ZOOM_NATIVO_TOPE,
+        teselaDe: teselaDe,
+        urlDisponibilidadEsri: urlDisponibilidadEsri,
+        hayImagenEsri: hayImagenEsri,
+        nivelNativo: nivelNativo,
+        factorAmpliacion: factorAmpliacion,
+        anilloDeArea: anilloDeArea,
+        urlNdviPromedio: urlNdviPromedio,
+        ndviDeRespuesta: ndviDeRespuesta,
+        cajaDeAnillo: cajaDeAnillo,
         areasDelUsuario: areasDelUsuario,
+        areasDelEquipo: areasDelEquipo,
         cajaDeArea: cajaDeArea,
         areasEnVista: areasEnVista,
         MAXIMO_POR_VISTA: MAXIMO_POR_VISTA,

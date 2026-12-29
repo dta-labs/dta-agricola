@@ -29,7 +29,7 @@ test("REQ-145 cada parametro tiene aviso y limites minimo y maximo en Agregar y 
     assert.ok(HTML.includes(`${modelo}.type == 'SHT2' ? 'Humedad relativa' : 'Humedad del suelo'`));
   }
   // temperatura tambien para el Ms en Editar sensor
-  assert.ok(HTML.includes(`<div ng-show="actualSensor.type == 'Tr' || actualSensor.type == 'SHT2' || actualSensor.type == 'SHT4' || actualSensor.type == 'WM' || actualSensor.type == 'Ms'"> <!-- Humbral de temperatura -->`));
+  assert.ok(HTML.includes(`<div ng-show="actualSensor.type == 'Tr' || actualSensor.type == 'SHT2' || actualSensor.type == 'SHT4' || (actualSensor.type == 'WM' || actualSensor.type == 'WM3') || actualSensor.type == 'Ms'"> <!-- Humbral de temperatura -->`));   // REQ-173: WM3
 });
 
 test("REQ-145 los limites se usan: corriente en la tarjeta y humedad relativa en el historial", () => {

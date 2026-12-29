@@ -28,7 +28,8 @@ test("REQ-168 sin equipos: bienvenida; cargando: ni bienvenida ni resumen en cer
 
 test("REQ-168 core: usuario sin registro o con la lista vacia = sin equipos; si ninguno llega en 10 s, tambien", () => {
   const core = leer("assets", "js", "core.js");
-  assert.match(core, /if \(!userSystems \|\| !Object\.keys\(userSystems\)\.length\) \{ \$scope\.systems = \[\]; \$scope\.sinEquipos = true;/);
+  // REQ-180: la lista de claves sale del usuario o, para administrador/desarrollador, de todos los equipos
+  assert.match(core, /if \(!claves \|\| !claves\.length\) \{ \$scope\.systems = \[\]; \$scope\.sinEquipos = true;/);
   assert.match(core, /\} else \{\n\s+\/\/ REQ-168: usuario sin registro[^\n]*\n\s+\$scope\.systems = \[\];\n\s+\$scope\.sinEquipos = true;/);
   assert.match(core, /const ESPERA_DE_EQUIPOS_MS = 10000;/);
 });

@@ -91,7 +91,7 @@
 
     function escalaHumedadSuelo(sensor, valor) {
         var s = sensor || {};
-        var esTensiometro = s.type === "WM";
+        var esTensiometro = s.type === "WM" || s.type === "WM3";   // REQ-173
         var unidad = esTensiometro ? " cb" : " %";
         var v = numero(valor);
         var h = s.h || {};

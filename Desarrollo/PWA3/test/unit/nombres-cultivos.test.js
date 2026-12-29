@@ -41,7 +41,7 @@ test("REQ-151 cambios por ruta en el catalogo y en los ajustes de un equipo", ()
 });
 
 test("REQ-151 core.js corrige al leer y el repositorio escribe en /cultivos", async () => {
-  assert.match(CORE, /corregirNombresDelCatalogo\(\$scope\.listOfCultures\);/);
+  assert.match(CORE, /corregirNombresDelCatalogo\((\$scope\.listOfCultures|crudo)\);/   /* REQ-207: se corrige el catalogo crudo antes de unificar */);
   assert.match(CORE, /corregirNombresDeCultivos\(sistema, locationKey\);/);
   assert.match(CORE, /__repo\(\)\.actualizarAjustesSistema\(clave, cambios\)/);
   const escrito = [];

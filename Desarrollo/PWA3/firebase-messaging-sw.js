@@ -21,7 +21,7 @@ self.addEventListener("push", (event) => {
 firebase.initializeApp(config);
 
 const messaging = firebase.messaging();
-const CACHE_NAME = "DTA_Irrigation_Control_v1.15";   // v1.15: precache ligero (REQ-033). REQ-153: se conserva (cambiarlo forzaria otra recarga)
+const CACHE_NAME = "DTA_Irrigation_Control_v1.16";   // v1.16 (REQ-197): borra copias de estilos que quedaron con contenido viejo   // v1.15: precache ligero (REQ-033). REQ-153: se conserva (cambiarlo forzaria otra recarga)
 const CACHE_PREFIX = "DTA_Irrigation_Control_";
 const PWA_LAUNCH_URL = "./index.html";
 const NOTIFICATION_SOUND_FILE = "./assets/sounds/alarma-de-evacuacion.mp3";
@@ -130,8 +130,15 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.searchParams.has("v")) {
+    // REQ-197: estilos y plantillas (.css, .html: pequeños) se revisan en segundo plano aunque haya copia. Si una copia
+    // quedo con contenido viejo (p. ej. se publico mientras los archivos cambiaban sin cambiar la version), se corrige
+    // sola en la siguiente apertura, sin tener que recargar a mano. Los .js siguen solo con la copia (pesan mas).
+    const revisar = /\.(css|html)$/.test(url.pathname);
     event.respondWith(
-      caches.match(event.request).then((guardada) => guardada || redConCopia(event.request))
+      caches.match(event.request).then((guardada) => {
+        if (guardada && revisar) event.waitUntil(redConCopia(event.request).catch(() => {}));
+        return guardada || redConCopia(event.request);
+      })
     );
     return;
   }

@@ -40,10 +40,11 @@ test("REQ-114 'Atiende primero': urgentes arriba, helada del pronostico y textos
   assert.match(r.atiende[0].titulo, /^Pivote Norte · Falla eléctrica/);
   assert.equal(r.atiende[1].clave, null);
   // REQ-155: la helada del pronostico tambien es critica; el banner las cuenta y nombra
-  assert.equal(t.tablero({ a: sistemas.a }, deps).semaforo.titulo, "1 alerta crítica");
+  assert.equal(t.tablero({ a: sistemas.a }, deps).semaforo.detalle, "1 problema crítico");   // REQ-193
   assert.match(r.atiende[1].titulo, /^Helada esta noche · 1 °C/);
-  assert.equal(r.semaforo.titulo, "2 alertas críticas");   // REQ-118: "alertas", no "cosas"
-  assert.equal(r.semaforo.detalle, "Pivote Norte · Falla eléctrica · Helada esta noche · 1 °C");
+  // REQ-193: el banner es el estado general (cuantos); los titulos estan en "Requiere tu atención"
+  assert.equal(r.semaforo.titulo, "Atención necesaria");
+  assert.equal(r.semaforo.detalle, "2 problemas críticos");
   assert.equal(r.kpis.nocheMin, 1);
   assert.equal(r.kpis.equiposBien, 1);
 });
@@ -94,7 +95,7 @@ test("REQ-114 la app entra por el Resumen y la cabecera alterna Resumen / Equipo
 test("REQ-114 componente, cache (sin infdig), eventos y pronostico conectados", () => {
   assert.match(COMP, /component\("dtaTablero"/);
   assert.match(COMP, /alAbrirEquipo: "&"/);
-  for (const s of ["semaforo", "Qué atender primero", "Mis cultivos", "Actividad de hoy", "Lo que toca hoy", "Ver todos los equipos"]) assert.ok(VISTA.includes(s), s);
+  for (const s of ["semaforo", "Requiere tu atención", "Mis cultivos", "Actividad de hoy", "Ver todos los equipos"]) assert.ok(VISTA.includes(s), s);
   assert.match(CORE, /\$scope\.tableroActual = \(\) => \{ actualizarTablero\(\); return cacheTablero\.datos; \};/);
   assert.match(CORE, /registrarCambioDeEquipo\(system\);/);
   assert.match(CORE, /api\.open-meteo\.com\/v1\/forecast/);
@@ -120,9 +121,9 @@ test("REQ-115 con equipos: lo accionable primero; el consejo del dia (rota) solo
   const sinSenal = { key: "a", name: "Pivote Norte", type: "PC", status: "ON", log: Object.assign({}, ok, { commDelay: "12" }) };
   const r = t.tablero({ a: sinSenal }, deps, { ahora: new Date(2026, 10, 20).getTime() });
   assert.equal(r.vacio, false);
-  assert.equal(r.sugerencias[0].titulo, "Revisa la conexión de Pivote Norte");
-  assert.deepEqual(r.sugerencias[0].accion, { tipo: "equipo", clave: "a" });
-  assert.equal(r.sugerencias.length, 1);                      // REQ-155: sin consejo de relleno
+  // REQ-193: la conexion ya esta en "Requiere tu atención" (con su accion): la sugerencia no la repite
+  assert.ok(!r.sugerencias.some(s => /conexión/.test(s.titulo)));
+  assert.equal(r.sugerencias.length, 1);
   const bien = { key: "b", name: "Pivote Sur", type: "PC", status: "ON", log: ok };
   const consejo = t.tablero({ b: bien }, deps, { ahora: new Date(2026, 10, 20).getTime() }).sugerencias;
   assert.equal(consejo.length, 1);
@@ -134,8 +135,8 @@ test("REQ-115 con equipos: lo accionable primero; el consejo del dia (rota) solo
 });
 
 test("REQ-115 vista: sugerencias al final, bienvenida sin equipos y 'Agregar equipo' conectado", () => {
-  assert.ok(VISTA.indexOf("Sugerencias del día") > VISTA.indexOf("<!-- 5. Lo que toca hoy"));   // REQ-155: tras "Lo que toca hoy", antes de los cultivos
-  assert.ok(VISTA.indexOf("Sugerencias del día") < VISTA.indexOf("<!-- 4. Mis cultivos"));
+  assert.ok(VISTA.indexOf("Decisiones de hoy") > VISTA.indexOf("<!-- 3. Requiere tu atención"));   // REQ-193: tras la lista de atencion, antes de los cultivos
+  assert.ok(VISTA.indexOf("Decisiones de hoy") < VISTA.indexOf("<!-- 4. Mis cultivos"));
   assert.match(VISTA, /ng-if="vm\.datos && vm\.datos\.vacio"/);
   assert.match(VISTA, /ng-if="vm\.datos && !vm\.datos\.vacio && !vm\.datos\.cargando"/);   // REQ-168
   assert.match(COMP, /alAgregarEquipo: "&"/);

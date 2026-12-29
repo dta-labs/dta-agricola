@@ -87,6 +87,11 @@
                 return suscripcion(ruta + "/" + clave, metodos.escucharPorClave(ruta, clave, alCambiar, alError));
             },
 
+            /** REQ-180: systems/{clave}/settings una vez (para deshacer un cambio sin permiso) */
+            leerSettingsSistema: function (clave) {
+                return metodos.leer(rutaSistema(clave, "settings"));
+            },
+
             /** cultivos */
             leerCultivos: function () {
                 return metodos.leer("cultivos");

@@ -26,7 +26,9 @@ function filaEstacion() {
 test("REQ-121 catalogo: 29 estaciones { id, name, region } con id unico", () => {
   assert.equal(CATALOGO.length, 29);
   CATALOGO.forEach(e => {
-    assert.deepEqual(Object.keys(e).sort(), ["id", "name", "region"]);
+    // REQ-182: ademas latitude/longitude (y altitude cuando UNIFRUT la publica)
+    const claves = Object.keys(e).filter(k => k !== "altitude").sort();
+    assert.deepEqual(claves, ["id", "latitude", "longitude", "name", "region"]);
     assert.match(e.id, /^_[a-z0-9]{3}$/);
     assert.ok(e.name.trim() === e.name && e.name.length > 0, e.id);
   });
@@ -54,21 +56,24 @@ test("REQ-121 paraGuardar: solo pares region/estacion del catalogo; si no, null 
   assert.equal(est.etiqueta({ region: "NAMIQUIPA", id: "_fac" }, CATALOGO), "FACIATEC (NAMIQUIPA)");
 });
 
-test("REQ-121 ajustes: selectores de region y estacion en redes de sensores", () => {
+test("REQ-121/188 ajustes: fuente meteorologica (estacion cercana, Open-Meteo o ninguna) en redes de sensores", () => {
   const fila = filaEstacion() || "";
   assert.ok(fila, "falta la fila id=ajusteEstacion dentro de #modalAdjust");
   assert.match(fila, /<tr ng-show="actualSystem\.type == 'Sensor'">/);
-  assert.match(fila, /ng-model="actualSystem\.station\.region"/);
-  assert.match(fila, /ng-model="actualSystem\.station\.id"/);
-  assert.match(fila, /ng-change="actualSystem\.station\.id = ''"/);   // cambiar de region limpia la estacion
-  assert.match(fila, /ng-repeat="r in regionesEstacion\(\)"/);
-  assert.match(fila, /ng-repeat="e in estacionesDeRegion\(actualSystem\.station\.region\)"/);
+  assert.match(fila, /ng-model="actualSystem\.weatherSource"/);
+  assert.match(fila, /<option value="station">Estación meteorológica cercana<\/option>/);
+  assert.match(fila, /<option value="openmeteo">Open-Meteo \(modelo meteorológico\)<\/option>/);
+  assert.match(fila, /<option value="none">No asociar<\/option>/);
+  assert.match(fila, /ng-model="actualSystem\.stationKey"/);
+  assert.match(fila, /ng-repeat="e in estacionesCercanas track by e\.clave"/);
 });
 
 test("REQ-121 core.js carga el catalogo y guarda { region, id } o null", () => {
   assert.match(CORE, /fetch\("\.\/assets\/data\/estaciones\.json\?v=/);
   assert.match(CORE, /__repo\(\)\.leerEstaciones\(\)/);
-  assert.match(CORE, /settings\.station = __modulo\("estaciones"\)\.paraGuardar\(settings\.station, catalogoEstaciones\);/);
+  assert.match(CORE, /settings\.weatherSource = est\.fuenteMeteo\(settings\);/);   // REQ-188
+  assert.match(CORE, /: est\.paraGuardar\(guardada, catalogoEstaciones\);/);
+  assert.match(CORE, /delete settings\.stationKey;/);
   assert.ok(HTML.indexOf("./assets/js/logic/estaciones.js?v=") > 0, "falta <script> de logic/estaciones.js");
 });
 

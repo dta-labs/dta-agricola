@@ -804,3 +804,43 @@
     .bs .cultivo-fila-campo:nth-child(2) { grid-column: 1 / 2; grid-row: 2; }
     .bs .cultivo-fila-quitar { grid-row: 1; grid-column: 2; }
 }
+
+/* REQ-181: encabezados de la bandeja como acordeon */
+.bs .ventana-acordeon {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.bs .ventana-acordeon:focus-visible { outline: 2px solid #2e7d32; outline-offset: 2px; border-radius: 4px; }
+.bs .ventana-acordeon .ventana-acordeon-flecha { margin-left: auto; color: #607d8b; }
+
+/* REQ-182: ventana de la estacion meteorologica */
+.bs .estacion-modos { display: flex; gap: 6px; margin: 12px 0; }
+.bs .estacion-parametros { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.bs .estacion-parametro { padding: 10px 12px; border-radius: 10px; background: #f5f7f8; }
+.bs .estacion-parametro small { display: block; color: #607d8b; }
+.bs .estacion-parametro b { font-size: 1.25rem; color: #263238; }
+/* REQ-188: icono de cada variable de la estacion, con el color de su tipo */
+.bs .estacion-parametro { position: relative; padding-left: 46px; }
+.bs .estacion-parametro-icono { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 26px;
+    width: 30px; text-align: center; color: var(--tono-estacion, #607d8b); }
+.bs .estacion-th-icono { font-size: 16px; vertical-align: -3px; color: var(--tono-estacion, #607d8b); }
+.bs .tono-calor { --tono-estacion: #e65100; }
+.bs .tono-frio { --tono-estacion: #0277bd; }
+.bs .tono-templado { --tono-estacion: #ef6c00; }
+.bs .tono-agua { --tono-estacion: #1e88e5; }
+.bs .tono-viento { --tono-estacion: #00897b; }
+.bs .tono-sol { --tono-estacion: #f9a825; }
+.bs .tono-planta { --tono-estacion: #2e7d32; }
+.bs .tono-neutro { --tono-estacion: #607d8b; }
+.bs .estacion-grafica { position: relative; height: 240px; margin: 12px 0; }
+.bs .estacion-tabla { max-height: 260px; overflow: auto; }
+.bs .estacion-tabla table { font-size: 0.85rem; }

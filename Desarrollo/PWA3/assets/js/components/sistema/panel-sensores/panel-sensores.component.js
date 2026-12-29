@@ -8,7 +8,7 @@
 (function (raiz) {
     "use strict";
 
-    var VERSION = "26.11.22.023";
+    var VERSION = "26.12.20.002";
 
     function Controlador(dtaReglas) {
         var vm = this;
@@ -74,11 +74,22 @@
             var escala = dtaReglas.medidor.escalaHumedadSuelo(sensor, valores.ms);
             var sinDato = valores.ms === null;
             resultado.valor = sinDato ? "--" : Math.round(valores.ms);
-            resultado.unidad = sensor && sensor.type === "WM" ? "cb" : "%";
+            resultado.unidad = sensor && (sensor.type === "WM" || sensor.type === "WM3") ? "cb" : "%";   // REQ-173
             resultado.etiqueta = sinDato ? "Sin lectura" : escala.etiqueta;
             resultado.zona = sinDato ? "sin-dato" : (CLASE_POR_ETIQUETA[escala.etiqueta] || "adecuada");
             resultado.titulo = "Humedad del suelo";
             return resultado;
+        };
+
+        /** REQ-173: en un WM3, "Ms2 40 · Ms3 50 cb" (la lectura principal es Ms1); vacio en los demas sensores. */
+        vm.lecturaWM3 = function (clave, sensor) {
+            if (!sensor || sensor.type !== "WM3") return "";
+            var nomenclatura = (raiz.DTALogic && raiz.DTALogic.nomenclatura) || (typeof require === "function" ? require("../../../logic/nomenclatura.js") : null);
+            var indice = Number(String(clave).replace(/\D/g, ""));
+            var l = nomenclatura ? nomenclatura.lecturasWM3(vm.sistema && vm.sistema.log, indice) : null;
+            if (!l) return "";
+            var texto = function (v) { return v === null ? "--" : Math.round(v); };
+            return "Ms2 " + texto(l.ms2) + " · Ms3 " + texto(l.ms3) + " cb";
         };
 
         /** REQ-147: ciclos que el gateway lleva sin recibir de este sensor (0 = recibe; ver log.lo). */

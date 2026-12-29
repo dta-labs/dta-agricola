@@ -53,7 +53,7 @@ test("REQ-156 riesgo de plagas: el peor aviso de 48 h, sensores que vigilan o si
   let p = t.tablero({ r: red }, deps, { resumenDe, ahora, notificaciones: [aviso(2, "media", "Roya", 55), aviso(5, "alta", "Tizón tardío", 78), aviso(60, "alta", "Viejo", 90)] }).kpis.plagas;
   assert.deepEqual([p.nivel, p.texto, p.nota, p.avisos], ["alto", "Alto", "Tizón tardío · 78 %", 2]);
   p = t.tablero({ r: red }, deps, { resumenDe, ahora, notificaciones: [] }).kpis.plagas;
-  assert.deepEqual([p.nivel, p.texto, p.nota], ["sin-riesgo", "Sin riesgo", "1 sensor vigila"]);
+  assert.deepEqual([p.nivel, p.texto, p.nota], ["sin-riesgo", "Riesgo bajo", "Sin avisos en 48 h · 1 sensor vigila"]);
   const sinAlertas = { key: "r", name: "Huerta", type: "Sensor", sensors: { sensorNumber: 1, S0: { id: "1" } } };
   p = t.tablero({ r: sinAlertas }, deps, { resumenDe, ahora }).kpis.plagas;
   assert.deepEqual([p.nivel, p.texto, p.nota], ["sin-vigilancia", "—", "Activa las alertas de plagas en tus sensores"]);
@@ -62,12 +62,12 @@ test("REQ-156 riesgo de plagas: el peor aviso de 48 h, sensores que vigilan o si
   assert.deepEqual([e.tipo, e.nivel, e.enfermedad, e.probabilidad], ["plagas", "media", "Roya", 55]);
 });
 
-test("REQ-156 vista: 6 indicadores en orden de importancia y certeza, con su etiqueta de certeza", () => {
+test("REQ-156/193 vista: 5 indicadores con su etiqueta de certeza (sin Pendientes)", () => {
   const vista = leer("assets", "js", "components", "tablero", "tablero.html");
-  const orden = ["Regando ahora", "Mínima esta noche", "Humedad óptima", "Consumo de agua", "Riesgo de plagas", "Pendientes hoy"].map(x => vista.indexOf("</i> " + x));
-  assert.ok(orden.every(i => i > 0));
-  assert.deepEqual(orden.slice().sort((a, b) => a - b), orden);
-  for (const c of ["Reportado", "Pronóstico", "Medido", "Modelo", "Tu lista"]) assert.ok(vista.includes('tablero-kpi-certeza">' + c), c);
+  for (const x of ["Riego", "Suelo", "Clima", "Sanidad"]) assert.ok(vista.includes("</i> " + x), x);
+  assert.ok(vista.includes("'Agua hoy' : 'Agua en uso'"));   // REQ-194
+  assert.ok(!vista.includes("Pendientes hoy"));
+  for (const c of ["Reportado", "Pronóstico", "Medido", "Modelo"]) assert.ok(vista.includes('tablero-kpi-certeza">' + c), c);
   const comp = require("../../assets/js/components/tablero/tablero.component.js");
   const vm = new comp.Controlador();
   assert.equal(vm.miles(14500), "14,500");

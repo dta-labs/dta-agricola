@@ -14,8 +14,8 @@
 
     var VERSION = Object.freeze({
         app: "1.1.0-dev",
-        compilacion: "26.11.24.005",
-        fecha: "2026-11-24"
+        compilacion: "26.12.25.001",
+        fecha: "2026-12-25"
     });
 
     if (typeof module !== "undefined" && module.exports) module.exports = VERSION;

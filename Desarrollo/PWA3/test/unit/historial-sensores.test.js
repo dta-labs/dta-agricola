@@ -60,7 +60,7 @@ test("REQ-126 tabla y bandas de la grafica usan los mismos criterios", () => {
 });
 
 test("REQ-127 agua disponible: la pestaña redibuja la grafica (ng-click entero) y aparece tambien en sensores Ms", () => {
-  assert.match(HTML, /<div class="col" ng-click="setChartType\('moisture'\); setChart\(idx, 'myChartH' \+ idx\);" ng-show="sensor\.type == 'SHT4' \|\| sensor\.type == 'WM' \|\| sensor\.type == 'Ms'"/);
+  assert.match(HTML, /<div class="col" ng-click="setChartType\('moisture'\); setChart\(idx, 'myChartH' \+ idx\);" ng-show="sensor\.type == 'SHT4' \|\| \(sensor\.type == 'WM' \|\| sensor\.type == 'WM3'\) \|\| sensor\.type == 'Ms'"/);   // REQ-173: WM3
   assert.doesNotMatch(HTML, /ng-click="setChartType\('moisture'\)" ng-show=/);
 });
 
@@ -101,7 +101,7 @@ test("REQ-128/129 U.Frio: acumulado solo en la temporada del cultivo, desde su p
   assert.doesNotMatch(HTML, /H\.Frío|U\.Frío acum\./);
   assert.match(HTML, /<th ng-if="mostrarUF\(sensor, idx\)"/);
   assert.match(HTML, /<td ng-if="mostrarUF\(sensor, idx\)"[^>]*><b>\{\{ ufAcumuladaDe\(reg, idx, sensor\) \}\}<\/b><\/td>/);
-  assert.match(CORE, /__repo\(\)\.leerLogsPorRango\(\$scope\.actualSystem\.key, "logs", rango\.inicio, primero\)/);
+  assert.match(CORE, /const claveRango = \$scope\.actualSystem\.key;\s*__repo\(\)\.leerLogsPorRango\(claveRango, "logs", rango\.inicio, primero\)/);   // REQ-186
 });
 
 test("REQ-129 temporada de frio segun el cultivo (hemisferio norte y sur) y cultivos sin frio", () => {

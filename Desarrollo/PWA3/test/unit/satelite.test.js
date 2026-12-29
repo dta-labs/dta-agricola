@@ -90,8 +90,9 @@ test("REQ-089 barras flotantes: Satelite entre Sensores/Planes y Usuarios; Usuar
   assert.equal((HTML.match(/satelite-activo="vistaSatelital" al-satelite="alternarVistaSatelital\(\)"/g) || []).length, 2);
 });
 
-test("REQ-089/157 core: todas las areas del usuario (pivotes y parcelas); capa debajo de las parcelas", () => {
-  assert.match(CORE, /satelite\.areasDelUsuario\(\$scope\.systems, geo\.normalizarPoligono, geo\.esPoligonoValido, geo\.esCoordenadaValida\)/);
+test("REQ-089/196 core: solo las areas del equipo seleccionado; capa debajo de las parcelas", () => {
+  assert.match(CORE, /satelite\.areasDelEquipo\(\$scope\.actualSystem, geo\.normalizarPoligono, geo\.esPoligonoValido, geo\.esCoordenadaValida\)/);
+  assert.ok(!/satelite\.areasDelUsuario\(\$scope\.systems/.test(CORE), "ya no se piden las de todos los equipos");
   assert.match(CORE, /capaNdviDe\(satelite\.cajaDeArea\(a\), a\.circulo \? a\.circulo : \{ puntos: a\.puntos \}, pedida === true\)/);   // REQ-158/159
   assert.match(CORE, /map\.getPane\("ndvi"\)\.style\.zIndex = 350;/);
   assert.match(CORE, /L\.svgOverlay\(svgNdvi\(url, ancho, alto, forma, respaldo, satelite\.urlFechaReciente\(caja\), pedida\), satelite\.limites\(caja\), \{ pane: "ndvi", interactive: false \}\)/);

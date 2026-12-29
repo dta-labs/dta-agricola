@@ -1,0 +1,730 @@
+[
+ {
+  "id": "76005",
+  "name": "Mexicali / Islas Agrarias Grupo B",
+  "region": "BCN",
+  "latitude": 32.6306,
+  "longitude": -115.2415,
+  "altitude": 22
+ },
+ {
+  "id": "76040",
+  "name": "Ejido Nueva Leon / Nuevo León",
+  "region": "BCN",
+  "latitude": 32.4,
+  "longitude": -115.1833,
+  "altitude": 11
+ },
+ {
+  "id": "76055",
+  "name": "San Felipe, B. C. N.",
+  "region": "BCN",
+  "latitude": 31.0333,
+  "longitude": -114.85,
+  "altitude": 440
+ },
+ {
+  "id": "76061",
+  "name": "Puerto Penasco, Son.",
+  "region": "SON",
+  "latitude": 31.3,
+  "longitude": -113.55,
+  "altitude": 48
+ },
+ {
+  "id": "76113",
+  "name": "Altar, Son.",
+  "region": "SON",
+  "latitude": 30.7167,
+  "longitude": -111.7333,
+  "altitude": 419
+ },
+ {
+  "id": "76118",
+  "name": "Pilares De Nacozari, Son.",
+  "region": "SON",
+  "latitude": 30.3667,
+  "longitude": -109.6833,
+  "altitude": 1040
+ },
+ {
+  "id": "76122",
+  "name": "Nueva Casas Grandes, Chih.",
+  "region": "CHH",
+  "latitude": 30.4167,
+  "longitude": -107.9167,
+  "altitude": 1467
+ },
+ {
+  "id": "76160",
+  "name": "Hermosillo, Son.",
+  "region": "SON",
+  "latitude": 29.0667,
+  "longitude": -110.95,
+  "altitude": 211
+ },
+ {
+  "id": "76220",
+  "name": "Temosachic, Chih.",
+  "region": "CHH",
+  "latitude": 28.95,
+  "longitude": -107.8333,
+  "altitude": 1870
+ },
+ {
+  "id": "76225",
+  "name": "University De Chihuahua, Chihuahua, Chih.",
+  "region": "CHH",
+  "latitude": 28.6333,
+  "longitude": -106.0833,
+  "altitude": 1435
+ },
+ {
+  "id": "76243",
+  "name": "Piedras Negras, Coah.",
+  "region": "COA",
+  "latitude": 28.7,
+  "longitude": -100.5167,
+  "altitude": 250
+ },
+ {
+  "id": "76253",
+  "name": "Ciudad Obregon",
+  "region": "SON",
+  "latitude": 27.3833,
+  "longitude": -109.8167,
+  "altitude": 62
+ },
+ {
+  "id": "76256",
+  "name": "Empalme, Son.",
+  "region": "SON",
+  "latitude": 27.9167,
+  "longitude": -110.9,
+  "altitude": 11
+ },
+ {
+  "id": "76286",
+  "name": "Nuevo Laredo / Rancho San Juan",
+  "region": "TAM",
+  "latitude": 27.4436,
+  "longitude": -99.5701,
+  "altitude": 141
+ },
+ {
+  "id": "76305",
+  "name": "Loreto, B. C. S.",
+  "region": "BCS",
+  "latitude": 26.0167,
+  "longitude": -111.35,
+  "altitude": 15
+ },
+ {
+  "id": "76311",
+  "name": "Choix, Sin.",
+  "region": "SIN",
+  "latitude": 26.7167,
+  "longitude": -108.2833,
+  "altitude": 238
+ },
+ {
+  "id": "76323",
+  "name": "Hidalgo Del Parral, Chih.",
+  "region": "CHH",
+  "latitude": 26.9333,
+  "longitude": -105.6667,
+  "altitude": 1744
+ },
+ {
+  "id": "76342",
+  "name": "Monclova, Coah.",
+  "region": "COA",
+  "latitude": 26.8833,
+  "longitude": -101.4167,
+  "altitude": 615
+ },
+ {
+  "id": "76373",
+  "name": "Tepehuanes, Dgo.",
+  "region": "DUR",
+  "latitude": 25.35,
+  "longitude": -105.75,
+  "altitude": 1810
+ },
+ {
+  "id": "76382",
+  "name": "Torreon, Coah.",
+  "region": "COA",
+  "latitude": 25.5333,
+  "longitude": -103.45,
+  "altitude": 1124
+ },
+ {
+  "id": "76390",
+  "name": "Saltillo, Coah.",
+  "region": "COA",
+  "latitude": 25.45,
+  "longitude": -100.9833,
+  "altitude": 1790
+ },
+ {
+  "id": "76393",
+  "name": "Monterrey",
+  "region": "NLE",
+  "latitude": 25.8667,
+  "longitude": -100.2,
+  "altitude": 512
+ },
+ {
+  "id": "76394",
+  "name": "Monterrey Airport",
+  "region": "NLE",
+  "latitude": 25.8667,
+  "longitude": -100.2333,
+  "altitude": 448
+ },
+ {
+  "id": "76402",
+  "name": "Ciudad Constitucion, B. C. S.",
+  "region": "BCS",
+  "latitude": 25,
+  "longitude": -111.6667,
+  "altitude": 48
+ },
+ {
+  "id": "76405",
+  "name": "La Paz, B. C. S.",
+  "region": "BCS",
+  "latitude": 24.2667,
+  "longitude": -110.4167,
+  "altitude": 18
+ },
+ {
+  "id": "76412",
+  "name": "Culiacan, Sin.",
+  "region": "SIN",
+  "latitude": 24.8167,
+  "longitude": -107.4,
+  "altitude": 39
+ },
+ {
+  "id": "76423",
+  "name": "Durango, Dgo.",
+  "region": "DUR",
+  "latitude": 24.0333,
+  "longitude": -104.6667,
+  "altitude": 1872
+ },
+ {
+  "id": "76458",
+  "name": "Colonia Juan Carras-Co Mazatlan, Sin.",
+  "region": "SIN",
+  "latitude": 23.2,
+  "longitude": -106.4167,
+  "altitude": 4
+ },
+ {
+  "id": "76459",
+  "name": "Mazatlan / El Confital",
+  "region": "SIN",
+  "latitude": 23.1614,
+  "longitude": -106.2648,
+  "altitude": 5
+ },
+ {
+  "id": "76471",
+  "name": "Sombrerete, Zac.",
+  "region": "ZAC",
+  "latitude": 23.6333,
+  "longitude": -103.6333,
+  "altitude": 2359
+ },
+ {
+  "id": "76491",
+  "name": "Ciudad Victoria, Tamps.",
+  "region": "TAM",
+  "latitude": 23.75,
+  "longitude": -99.1333,
+  "altitude": 355
+ },
+ {
+  "id": "76499",
+  "name": "Soto La Marina, Tamps.",
+  "region": "TAM",
+  "latitude": 23.7667,
+  "longitude": -98.2,
+  "altitude": 21
+ },
+ {
+  "id": "76519",
+  "name": "Colotlan",
+  "region": "JAL",
+  "latitude": 22.1167,
+  "longitude": -103.2667,
+  "altitude": 1673
+ },
+ {
+  "id": "76525",
+  "name": "Zacatecas",
+  "region": "ZAC",
+  "latitude": 22.7833,
+  "longitude": -102.5667,
+  "altitude": 2612
+ },
+ {
+  "id": "76539",
+  "name": "San Luis Potosi, S. L. P.",
+  "region": "SLP",
+  "latitude": 22.15,
+  "longitude": -100.9833,
+  "altitude": 1870
+ },
+ {
+  "id": "76543",
+  "name": "Tamuin / Antiguo Tamuín",
+  "region": "SLP",
+  "latitude": 22,
+  "longitude": -98.7833,
+  "altitude": 23
+ },
+ {
+  "id": "76548",
+  "name": "Tampico, Tamps",
+  "region": "VER",
+  "latitude": 22.2167,
+  "longitude": -97.85,
+  "altitude": 9
+ },
+ {
+  "id": "76556",
+  "name": "Tepic, Nay.",
+  "region": "NAY",
+  "latitude": 21.5167,
+  "longitude": -104.9,
+  "altitude": 922
+ },
+ {
+  "id": "76571",
+  "name": "Aguascalientes, Ags.",
+  "region": "AGU",
+  "latitude": 21.8833,
+  "longitude": -102.3,
+  "altitude": 1874
+ },
+ {
+  "id": "76573",
+  "name": "Lagos De Moreno / Amarillas",
+  "region": "JAL",
+  "latitude": 21.3333,
+  "longitude": -101.9333,
+  "altitude": 1920
+ },
+ {
+  "id": "76577",
+  "name": "Guanajuato, Gto.",
+  "region": "GUA",
+  "latitude": 21.0167,
+  "longitude": -101.25,
+  "altitude": 1999
+ },
+ {
+  "id": "76581",
+  "name": "Rio Verde, S. L. P.",
+  "region": "SLP",
+  "latitude": 21.85,
+  "longitude": -100,
+  "altitude": 990
+ },
+ {
+  "id": "76585",
+  "name": "Matlapa, S. L. P.",
+  "region": "SLP",
+  "latitude": 21.3333,
+  "longitude": -98.6667,
+  "altitude": 133
+ },
+ {
+  "id": "76593",
+  "name": "Progreso, Yuc.",
+  "region": "YUC",
+  "latitude": 21.3,
+  "longitude": -89.8167,
+  "altitude": 14
+ },
+ {
+  "id": "76595",
+  "name": "Cancun",
+  "region": "ROO",
+  "latitude": 21.0333,
+  "longitude": -87.4167,
+  "altitude": 10
+ },
+ {
+  "id": "76612",
+  "name": "Guadalajara, Jal.",
+  "region": "JAL",
+  "latitude": 20.6667,
+  "longitude": -103.3833,
+  "altitude": 1551
+ },
+ {
+  "id": "76625",
+  "name": "Queretaro, Qro.",
+  "region": "QUE",
+  "latitude": 20.6,
+  "longitude": -100.3833,
+  "altitude": 1813
+ },
+ {
+  "id": "76632",
+  "name": "Pachuca, Hgo.",
+  "region": "HID",
+  "latitude": 20.1333,
+  "longitude": -98.7333,
+  "altitude": 2417
+ },
+ {
+  "id": "76634",
+  "name": "Tulancingo",
+  "region": "HID",
+  "latitude": 20.0833,
+  "longitude": -98.3667,
+  "altitude": 2181
+ },
+ {
+  "id": "76640",
+  "name": "Tuxpan. Ver.",
+  "region": "VER",
+  "latitude": 20.95,
+  "longitude": -97.4,
+  "altitude": 28
+ },
+ {
+  "id": "76644",
+  "name": "Merida / lic Manuel Crecencio",
+  "region": "YUC",
+  "latitude": 20.9333,
+  "longitude": -89.65,
+  "altitude": 10
+ },
+ {
+  "id": "76647",
+  "name": "Valladolid, Yuc.",
+  "region": "YUC",
+  "latitude": 20.7,
+  "longitude": -88.2167,
+  "altitude": 22
+ },
+ {
+  "id": "76648",
+  "name": "Cozumel / Banco Playa",
+  "region": "ROO",
+  "latitude": 20.5333,
+  "longitude": -86.9333,
+  "altitude": 5
+ },
+ {
+  "id": "76653",
+  "name": "Manzanillo / La Guayabilla",
+  "region": "COL",
+  "latitude": 19.1448,
+  "longitude": -104.5584,
+  "altitude": 8
+ },
+ {
+  "id": "76654",
+  "name": "Manzanillo, Col.",
+  "region": "COL",
+  "latitude": 19.05,
+  "longitude": -104.3333,
+  "altitude": 3
+ },
+ {
+  "id": "76656",
+  "name": "Ciudad Guzman, Jal.",
+  "region": "JAL",
+  "latitude": 19.7,
+  "longitude": -103.4667,
+  "altitude": 1507
+ },
+ {
+  "id": "76658",
+  "name": "Colima",
+  "region": "COL",
+  "latitude": 19.2667,
+  "longitude": -103.5833,
+  "altitude": 723
+ },
+ {
+  "id": "76662",
+  "name": "Zamora, Mich.",
+  "region": "MIC",
+  "latitude": 19.9833,
+  "longitude": -102.3167,
+  "altitude": 1562
+ },
+ {
+  "id": "76665",
+  "name": "Morelia, Mich.",
+  "region": "MIC",
+  "latitude": 19.7,
+  "longitude": -101.1833,
+  "altitude": 1913
+ },
+ {
+  "id": "76675",
+  "name": "Toluca, Mex.",
+  "region": "MEX",
+  "latitude": 19.3,
+  "longitude": -99.6667,
+  "altitude": 2720
+ },
+ {
+  "id": "76679",
+  "name": "Mexico City Airport",
+  "region": "CMX",
+  "latitude": 19.4333,
+  "longitude": -99.0833,
+  "altitude": 2234
+ },
+ {
+  "id": "76680",
+  "name": "Mexico Central, D. F.",
+  "region": "CMX",
+  "latitude": 19.4,
+  "longitude": -99.2,
+  "altitude": 2303
+ },
+ {
+  "id": "76681",
+  "name": "Geografia Unam D.f. / Ciudad Universitaria",
+  "region": "CMX",
+  "latitude": 19.3167,
+  "longitude": -99.1833,
+  "altitude": 2278
+ },
+ {
+  "id": "76683",
+  "name": "Tlaxcala, Tlax.",
+  "region": "TLA",
+  "latitude": 19.3167,
+  "longitude": -98.2333,
+  "altitude": 2248
+ },
+ {
+  "id": "76685",
+  "name": "Puebla, Pue.",
+  "region": "PUE",
+  "latitude": 19.05,
+  "longitude": -98.1667,
+  "altitude": 2179
+ },
+ {
+  "id": "76687",
+  "name": "Jalapa, Ver.",
+  "region": "VER",
+  "latitude": 19.5333,
+  "longitude": -96.9167,
+  "altitude": 1389
+ },
+ {
+  "id": "76691",
+  "name": "Veracruz / Puente Moreno",
+  "region": "VER",
+  "latitude": 19.15,
+  "longitude": -96.1167,
+  "altitude": 13
+ },
+ {
+  "id": "76692",
+  "name": "Hacienda Ylang Ylangveracruz, Ver.",
+  "region": "VER",
+  "latitude": 19.15,
+  "longitude": -96.1167,
+  "altitude": 13
+ },
+ {
+  "id": "76695",
+  "name": "Campeche, Camp.",
+  "region": "CAM",
+  "latitude": 19.85,
+  "longitude": -90.55,
+  "altitude": 5
+ },
+ {
+  "id": "76698",
+  "name": "Felipe Carrillo Puerto, Q. Roo.",
+  "region": "ROO",
+  "latitude": 19.5833,
+  "longitude": -88.0333,
+  "altitude": 20
+ },
+ {
+  "id": "76723",
+  "name": "Isla Socorro, Col.",
+  "region": "COL",
+  "latitude": 18.7167,
+  "longitude": -110.95,
+  "altitude": 35
+ },
+ {
+  "id": "76726",
+  "name": "Cuernavaca, Mor.",
+  "region": "MOR",
+  "latitude": 18.8833,
+  "longitude": -99.2333,
+  "altitude": 1618
+ },
+ {
+  "id": "76737",
+  "name": "Orizaba, Ver.",
+  "region": "VER",
+  "latitude": 18.85,
+  "longitude": -97.1,
+  "altitude": 1259
+ },
+ {
+  "id": "76741",
+  "name": "Coatzacoalcos, Ver.",
+  "region": "VER",
+  "latitude": 18.15,
+  "longitude": -94.4167,
+  "altitude": 23
+ },
+ {
+  "id": "76743",
+  "name": "Villahermosa, Tab.",
+  "region": "TAB",
+  "latitude": 17.9833,
+  "longitude": -92.9167,
+  "altitude": 10
+ },
+ {
+  "id": "76749",
+  "name": "Ciudad Del Carmen / Palmas",
+  "region": "CAM",
+  "latitude": 18.6518,
+  "longitude": -91.7994,
+  "altitude": 3
+ },
+ {
+  "id": "76750",
+  "name": "Chetumal, Q. Roo",
+  "region": "ROO",
+  "latitude": 18.4833,
+  "longitude": -88.3,
+  "altitude": 9
+ },
+ {
+  "id": "76758",
+  "name": "Ixtapa-Zihuatanejo / Playa Blanca",
+  "region": "GRO",
+  "latitude": 17.6016,
+  "longitude": -101.4605,
+  "altitude": 6
+ },
+ {
+  "id": "76762",
+  "name": "Chilpancingo, Gro.",
+  "region": "GRO",
+  "latitude": 17.55,
+  "longitude": -99.5,
+  "altitude": 1865
+ },
+ {
+  "id": "76773",
+  "name": "Huajuapan De Leon, Oax.",
+  "region": "OAX",
+  "latitude": 17.8,
+  "longitude": -97.7667,
+  "altitude": 1680
+ },
+ {
+  "id": "76775",
+  "name": "Oaxaca, Oax.",
+  "region": "OAX",
+  "latitude": 17.0667,
+  "longitude": -96.7167,
+  "altitude": 1550
+ },
+ {
+  "id": "76805",
+  "name": "Acapulco, Gro.",
+  "region": "GRO",
+  "latitude": 16.8333,
+  "longitude": -99.9333,
+  "altitude": 13
+ },
+ {
+  "id": "76830",
+  "name": "Iztepec / Nuevo",
+  "region": "OAX",
+  "latitude": 16.4486,
+  "longitude": -95.0936,
+  "altitude": 61
+ },
+ {
+  "id": "76833",
+  "name": "Salina Cruz, Oax.",
+  "region": "OAX",
+  "latitude": 16.1667,
+  "longitude": -95.2,
+  "altitude": 6
+ },
+ {
+  "id": "76840",
+  "name": "Arriaga, Chis.",
+  "region": "CHP",
+  "latitude": 16.2333,
+  "longitude": -93.9,
+  "altitude": 64
+ },
+ {
+  "id": "76843",
+  "name": "Tuxtla Gutierrez, Chis.",
+  "region": "CHP",
+  "latitude": 16.75,
+  "longitude": -93.1167,
+  "altitude": 528
+ },
+ {
+  "id": "76845",
+  "name": "Sn. Cristobal Las Casas, Chis.",
+  "region": "CHP",
+  "latitude": 16.7333,
+  "longitude": -92.6333,
+  "altitude": 2276
+ },
+ {
+  "id": "76848",
+  "name": "Comitan, Chis.",
+  "region": "CHP",
+  "latitude": 16.25,
+  "longitude": -92.1333,
+  "altitude": 1646
+ },
+ {
+  "id": "76855",
+  "name": "Puerto Angel, Oax.",
+  "region": "OAX",
+  "latitude": 15.65,
+  "longitude": -96.5,
+  "altitude": 43
+ },
+ {
+  "id": "76903",
+  "name": "Tapachula, Chis",
+  "region": "CHP",
+  "latitude": 14.9167,
+  "longitude": -92.2667,
+  "altitude": 118
+ },
+ {
+  "id": "76904",
+  "name": "Tapachula / Santa Lucrecia del Valle",
+  "region": "CHP",
+  "latitude": 14.7943,
+  "longitude": -92.3698,
+  "altitude": 29
+ }
+]
